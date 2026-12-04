@@ -307,8 +307,8 @@ let mockServiceCatalog: ServiceCatalogItem[] = [
 ];
 
 let mockClients: ClientRecord[] = [
-  { id: 1, fullName: 'Іван Сидоренко', phone: '+380671234567', email: 'ivan.sydor@gmail.com', address: 'м. Київ, вул. Хрещатик, 10', notes: 'Постійний клієнт, знижка 5%', ordersCount: 2 },
-  { id: 2, fullName: 'Марія Василенко', phone: '+380509876543', email: 'mariya.vas@ukr.net', address: 'м. Київ, пр. Перемоги, 45', notes: 'Корпоративний клієнт (ТОВ Альфа)', ordersCount: 1 },
+  { id: 1, fullName: 'Іван Сидоренко', phone: '+380671234567', email: 'ivan.sydor@gmail.com', address: 'м. Івано-Франківськ, вул. Галицька, 24', notes: 'Постійний клієнт, знижка 5%', ordersCount: 2 },
+  { id: 2, fullName: 'Марія Василенко', phone: '+380509876543', email: 'mariya.vas@ukr.net', address: 'м. Івано-Франківськ, вул. Січових Стрільців, 18', notes: 'Корпоративний клієнт (ТОВ Альфа)', ordersCount: 1 },
   { id: 3, fullName: 'Сергій Павленко', phone: '+380631122334', email: 'pavlenko.s@gmail.com', address: 'м. Івано-Франківськ, вул. Незалежності, 12', notes: 'Термінове обслуговування', ordersCount: 1 }
 ];
 

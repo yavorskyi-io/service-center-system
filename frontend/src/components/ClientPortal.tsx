@@ -308,10 +308,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
               {/* Phone hotline */}
               <a
-                href="tel:+380443345577"
+                href="tel:+380342554477"
                 className="font-medium text-slate-200 hover:text-white transition tracking-tight"
               >
-                +38 (044) 334-55-77
+                +38 (0342) 55-44-77
               </a>
 
               {/* Interactive Language dropdown */}
@@ -991,7 +991,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   </div>
                   <div>
                     <span className="font-semibold text-white block">{t.contactHotlineLabel}</span>
-                    <span className="text-slate-400 font-mono">+38 (044) 333-22-11 • +38 (067) 123-45-67</span>
+                    <span className="text-slate-400 font-mono">+38 (0342) 55-44-77 • +38 (067) 123-45-67</span>
                   </div>
                 </div>
 

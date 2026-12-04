@@ -2,9 +2,9 @@ export type Language = 'ua' | 'en';
 
 export const translations = {
   ua: {
-    city: 'Київ',
-    address: 'м. Київ, вул. Хрещатик, 10',
-    fullAddress: 'м. Київ, вул. Хрещатик, 22 (біля ст. м. Майдан Незалежності)',
+    city: 'Івано-Франківськ',
+    address: 'м. Івано-Франківськ, вул. Незалежності, 48',
+    fullAddress: 'м. Івано-Франківськ, вул. Незалежності, 48 (центр, поруч із Вічевим майданом)',
     workingHours: 'Пн–Сб: 09:00–20:00',
     fullWorkingHours: 'Пн–Пт: 09:00 – 20:00 • Сб–Нд: 10:00 – 18:00 (без перерви)',
     hotlineBadge: 'Безкоштовно по Україні',
@@ -103,7 +103,7 @@ export const translations = {
 
     // About
     aboutBadge: 'Про сервісний центр FixPoint',
-    aboutTitle: 'Надійний партнер з ремонту цифрової техніки в Києві',
+    aboutTitle: 'Надійний партнер з ремонту цифрової техніки в Івано-Франківську',
     aboutP1: 'FixPoint — це сучасна лабораторія з ремонту електроніки будь-якої складності. Ми оснащені високоточними інфрачервоними BGA-станціями, цифровими мікроскопами та програматорами.',
     aboutP2: 'Кожен пристрій проходить обов\'язковий вхідний та вихідний контроль якості. Усі замінені комплектуючі повертаються клієнту разом із гарантійним талоном.',
     aboutStatYears: 'Років на ринку',
@@ -138,9 +138,9 @@ export const translations = {
     stCompDesc: 'Отримано клієнтом'
   },
   en: {
-    city: 'Kyiv',
-    address: '10 Khreshchatyk St., Kyiv',
-    fullAddress: '22 Khreshchatyk St., Kyiv (near Maidan Nezalezhnosti metro station)',
+    city: 'Ivano-Frankivsk',
+    address: '48 Nezalezhnosti St., Ivano-Frankivsk',
+    fullAddress: '48 Nezalezhnosti St., Ivano-Frankivsk (City Center, near Vichevyi Maidan)',
     workingHours: 'Mon–Sat: 09:00–20:00',
     fullWorkingHours: 'Mon–Fri: 09:00 – 20:00 • Sat–Sun: 10:00 – 18:00 (no break)',
     hotlineBadge: 'Toll-free across Ukraine',
@@ -239,7 +239,7 @@ export const translations = {
 
     // About
     aboutBadge: 'About FixPoint Service Center',
-    aboutTitle: 'Reliable Digital Repair Partner in Kyiv',
+    aboutTitle: 'Reliable Digital Repair Partner in Ivano-Frankivsk',
     aboutP1: 'FixPoint is a modern laboratory for repairing electronics of any complexity. Equipped with infrared BGA stations, digital microscopes, and chip programmers.',
     aboutP2: 'Every device undergoes rigorous incoming and outgoing quality control. All replaced parts are returned to the client along with an official warranty.',
     aboutStatYears: 'Years on market',
