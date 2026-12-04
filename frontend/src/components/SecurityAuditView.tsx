@@ -787,7 +787,11 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                       </span>
                     </td>
                     <td className="py-2.5 px-4">
-                      {m.deliveryStatus === 'SENT_SMTP' ? (
+                      {m.deliveryStatus === 'SENT_API' ? (
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                          Brevo API (Доставлено)
+                        </span>
+                      ) : m.deliveryStatus === 'SENT_SMTP' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                           Gmail SMTP (Доставлено)
                         </span>

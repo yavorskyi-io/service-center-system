@@ -92,11 +92,15 @@ public class CaptchaService {
             return false;
         }
 
-        // Cloudflare official dummy pass test keys / local offline dev
-        if ("1x00000000000000000000AA".equals(responseToken)
+        boolean isTestSecret = turnstileSecretKey == null
+                || turnstileSecretKey.isBlank()
+                || "1x0000000000000000000000000000000AA".equals(turnstileSecretKey.trim());
+
+        // Allow Cloudflare official dummy pass test tokens ONLY when running with the test secret key
+        if (isTestSecret && ("1x00000000000000000000AA".equals(responseToken)
                 || "3x00000000000000000000FF".equals(responseToken)
                 || responseToken.startsWith("cf-test-pass")
-                || "dummy-turnstile-token".equals(responseToken)) {
+                || "dummy-turnstile-token".equals(responseToken))) {
             return true;
         }
 
@@ -105,8 +109,8 @@ public class CaptchaService {
                     .connectTimeout(Duration.ofSeconds(4))
                     .build();
 
-            String formData = "secret=" + URLEncoder.encode(turnstileSecretKey, StandardCharsets.UTF_8)
-                    + "&response=" + URLEncoder.encode(responseToken, StandardCharsets.UTF_8);
+            String formData = "secret=" + URLEncoder.encode(turnstileSecretKey.trim(), StandardCharsets.UTF_8)
+                    + "&response=" + URLEncoder.encode(responseToken.trim(), StandardCharsets.UTF_8);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(turnstileVerifyUrl))
@@ -117,8 +121,12 @@ public class CaptchaService {
 
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() == 200 && response.body() != null) {
-                return response.body().contains("\"success\":true")
+                boolean ok = response.body().contains("\"success\":true")
                         || response.body().contains("\"success\": true");
+                if (!ok) {
+                    log.warn("Cloudflare Turnstile rejected token: {}", response.body());
+                }
+                return ok;
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -126,7 +134,7 @@ public class CaptchaService {
         } catch (Exception e) {
             log.warn("Cloudflare Turnstile verification check failed: {}", e.getMessage());
             // In local development with dummy secret key, allow verification if network is unavailable
-            if ("1x0000000000000000000000000000000AA".equals(turnstileSecretKey)) {
+            if (isTestSecret) {
                 return true;
             }
         }

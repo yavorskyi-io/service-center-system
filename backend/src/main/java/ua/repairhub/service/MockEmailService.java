@@ -1,5 +1,6 @@
 package ua.repairhub.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
@@ -14,12 +15,18 @@ import ua.repairhub.dto.response.SentEmailLogResponse;
 import ua.repairhub.model.SentEmailLog;
 import ua.repairhub.repository.SentEmailLogRepository;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -30,13 +37,27 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class MockEmailService {
 
     private static final DateTimeFormatter UTC_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'");
+    private static final String BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
     private final SentEmailLogRepository sentEmailLogRepository;
+    private final ObjectMapper objectMapper;
     private final List<MockEmailResponse> mailbox = new CopyOnWriteArrayList<>();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     @Value("${spring.mail.username:}")
     private String mailUsername;
+
+    @Value("${app.email.brevo-api-key:}")
+    private String brevoApiKey;
+
+    @Value("${app.email.sender-email:}")
+    private String senderEmail;
+
+    @Value("${app.email.sender-name:FixPoint Сервісний Центр}")
+    private String senderName;
 
     @Value("${app.frontend-url:http://localhost:3000}")
     private String frontendUrl;
@@ -225,8 +246,22 @@ public class MockEmailService {
         }
         String recipient = toEmail.trim();
         boolean isLocalTestDomain = recipient.endsWith("@repairhub.ua") || recipient.endsWith("@example.com");
+
+        String effectiveSender = (senderEmail != null && !senderEmail.isBlank())
+                ? senderEmail.trim()
+                : (mailUsername != null ? mailUsername.trim() : "");
+
+        boolean canSendBrevo = !isLocalTestDomain
+                && brevoApiKey != null && !brevoApiKey.isBlank()
+                && !effectiveSender.isBlank();
+
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        boolean canSendSmtp = !isLocalTestDomain && mailUsername != null && !mailUsername.isBlank() && mailSender != null;
+        boolean canSendSmtp = !canSendBrevo
+                && !isLocalTestDomain
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailSender != null;
+
+        String initialStatus = canSendBrevo ? "SENT_API" : (canSendSmtp ? "SENT_SMTP" : "LOCAL_LOG");
 
         Long logId = null;
         try {
@@ -235,23 +270,28 @@ public class MockEmailService {
                     .username(username)
                     .subject(subject)
                     .emailType(emailType)
-                    .deliveryStatus(canSendSmtp ? "SENT_SMTP" : "LOCAL_LOG")
+                    .deliveryStatus(initialStatus)
                     .build());
             logId = saved.getId();
         } catch (Exception ignored) {
         }
 
-        if (!canSendSmtp) {
+        if (!canSendBrevo && !canSendSmtp) {
             log.info("Лист записано в журнал [{}]: {} -> {}", emailType, recipient, subject);
             return;
         }
 
         final Long targetLogId = logId;
+        if (canSendBrevo) {
+            CompletableFuture.runAsync(() -> sendViaBrevoApi(effectiveSender, recipient, subject, htmlBody, targetLogId));
+            return;
+        }
+
         CompletableFuture.runAsync(() -> {
             try {
                 MimeMessage message = mailSender.createMimeMessage();
                 MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
-                helper.setFrom(new InternetAddress(mailUsername.trim(), "FixPoint Сервісний Центр", StandardCharsets.UTF_8.name()));
+                helper.setFrom(new InternetAddress(mailUsername.trim(), senderName, StandardCharsets.UTF_8.name()));
                 helper.setTo(recipient);
                 helper.setSubject(subject);
                 helper.setText(htmlBody, true);
@@ -259,14 +299,54 @@ public class MockEmailService {
                 log.info("Реальний лист успішно надіслано через SMTP на {}: {}", recipient, subject);
             } catch (Exception e) {
                 log.error("Помилка відправки SMTP листа на {}: {}", recipient, e.getMessage());
-                if (targetLogId != null) {
-                    sentEmailLogRepository.findById(targetLogId).ifPresent(entry -> {
-                        entry.setDeliveryStatus("FAILED_SMTP");
-                        sentEmailLogRepository.save(entry);
-                    });
-                }
+                updateDeliveryStatus(targetLogId, "FAILED_SMTP");
             }
         });
+    }
+
+    private void sendViaBrevoApi(String fromEmail, String recipient, String subject, String htmlBody, Long targetLogId) {
+        try {
+            Map<String, Object> payload = Map.of(
+                    "sender", Map.of("name", senderName, "email", fromEmail),
+                    "to", List.of(Map.of("email", recipient)),
+                    "subject", subject,
+                    "htmlContent", htmlBody
+            );
+            String json = objectMapper.writeValueAsString(payload);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(BREVO_API_URL))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("accept", "application/json")
+                    .header("content-type", "application/json")
+                    .header("api-key", brevoApiKey.trim())
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("Реальний лист успішно надіслано через Brevo API на {}: {}", recipient, subject);
+            } else {
+                log.error("Помилка Brevo API ({}) при відправці на {}: {}", response.statusCode(), recipient, response.body());
+                updateDeliveryStatus(targetLogId, "FAILED_API");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Перервано відправку листа через Brevo API на {}", recipient);
+            updateDeliveryStatus(targetLogId, "FAILED_API");
+        } catch (Exception e) {
+            log.error("Помилка відправки листа через Brevo API на {}: {}", recipient, e.getMessage());
+            updateDeliveryStatus(targetLogId, "FAILED_API");
+        }
+    }
+
+    private void updateDeliveryStatus(Long targetLogId, String status) {
+        if (targetLogId != null) {
+            sentEmailLogRepository.findById(targetLogId).ifPresent(entry -> {
+                entry.setDeliveryStatus(status);
+                sentEmailLogRepository.save(entry);
+            });
+        }
     }
 
     private String buildEmailTemplate(String badge, String greeting, String mainText, String buttonLabel, String actionUrl, String footerNote) {
