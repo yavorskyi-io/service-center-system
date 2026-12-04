@@ -33,6 +33,28 @@ function isNetworkFailure(err: any): boolean {
   return msg === 'Failed to fetch' || msg.includes('NetworkError') || msg.includes('Load failed');
 }
 
+async function fetchWithColdStartRetry(input: RequestInfo | URL, init?: RequestInit, retries = 2): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(input, init);
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries && isNetworkFailure(err)) {
+        await new Promise(resolve => setTimeout(resolve, 2500));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}
+
 async function extractErrorMessage(res: Response, fallback: string): Promise<string> {
   const errData = await res.json().catch(() => null);
   if (errData?.validationErrors && typeof errData.validationErrors === 'object') {
@@ -304,7 +326,7 @@ export const api = {
     captcha?: { captchaToken: string; captchaAnswer: string }
   ): Promise<AuthUser> {
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+      const res = await fetchWithColdStartRetry(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -552,11 +574,15 @@ export const api = {
     throw new Error(await extractErrorMessage(res, 'Помилка OAuth входу'));
   },
 
+  warmupBackend(): void {
+    fetch(`${API_BASE_URL}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+  },
+
   async getGoogleAuthUrl(): Promise<string> {
     const redirectUri = typeof window !== 'undefined'
       ? `${window.location.origin}/auth/google/callback`
       : 'http://localhost:3000/auth/google/callback';
-    const res = await fetch(`${API_BASE_URL}/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}`);
+    const res = await fetchWithColdStartRetry(`${API_BASE_URL}/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}`);
     if (res.ok) {
       const data = await res.json();
       if (data.url) return data.url;
@@ -568,7 +594,7 @@ export const api = {
     const redirectUri = typeof window !== 'undefined'
       ? `${window.location.origin}/auth/google/callback`
       : 'http://localhost:3000/auth/google/callback';
-    const res = await fetch(`${API_BASE_URL}/auth/google/callback`, {
+    const res = await fetchWithColdStartRetry(`${API_BASE_URL}/auth/google/callback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, redirectUri })
@@ -613,7 +639,7 @@ export const api = {
     const redirectUri = typeof window !== 'undefined'
       ? `${window.location.origin}/auth/google/callback`
       : 'http://localhost:3000/auth/google/callback';
-    const res = await fetch(`${API_BASE_URL}/profile/google/link`, {
+    const res = await fetchWithColdStartRetry(`${API_BASE_URL}/profile/google/link`, {
       method: 'POST',
       headers: {
         ...(token ? { 'Authorization': `Bearer ${token}` } : {}),

@@ -44,7 +44,7 @@ public class MockEmailService {
     public void sendActivationEmail(String toEmail, String username, String token) {
         String actionUrl = "/activate?token=" + token;
         String fullUrl = frontendUrl + actionUrl;
-        String subject = "Активація облікового запису — RepairHub";
+        String subject = "Активація облікового запису — FixPoint";
 
         MockEmailResponse email = MockEmailResponse.builder()
                 .id(UUID.randomUUID().toString())
@@ -62,7 +62,7 @@ public class MockEmailService {
         String html = buildEmailTemplate(
                 "Підтвердження облікового запису",
                 "Вітаємо, <strong>" + escapeHtml(username) + "</strong>!",
-                "Дякуємо за реєстрацію в сервісному центрі <strong>RepairHub</strong>. Щоб активувати ваш обліковий запис та отримати доступ до особистого кабінету, натисніть кнопку нижче:",
+                "Дякуємо за реєстрацію в сервісному центрі <strong>FixPoint</strong>. Щоб активувати ваш обліковий запис та отримати доступ до особистого кабінету, натисніть кнопку нижче:",
                 "Активувати обліковий запис",
                 fullUrl,
                 "Одноразове посилання дійсне протягом 24 годин. Якщо ви не створювали обліковий запис, просто проігноруйте цей лист."
@@ -73,7 +73,7 @@ public class MockEmailService {
     public void sendPasswordResetEmail(String toEmail, String username, String token) {
         String actionUrl = "/reset-password?token=" + token;
         String fullUrl = frontendUrl + actionUrl;
-        String subject = "Відновлення пароля — RepairHub";
+        String subject = "Відновлення пароля — FixPoint";
 
         MockEmailResponse email = MockEmailResponse.builder()
                 .id(UUID.randomUUID().toString())
@@ -91,7 +91,7 @@ public class MockEmailService {
         String html = buildEmailTemplate(
                 "Запит на відновлення пароля",
                 "Вітаємо, <strong>" + escapeHtml(username) + "</strong>!",
-                "Ми отримали запит на скидання пароля для вашого облікового запису <strong>RepairHub</strong>. Натисніть кнопку нижче, щоб встановити новий надійний пароль (після зміни пароля всі попередні сеанси буде автоматично завершено):",
+                "Ми отримали запит на скидання пароля для вашого облікового запису <strong>FixPoint</strong>. Натисніть кнопку нижче, щоб встановити новий надійний пароль (після зміни пароля всі попередні сеанси буде автоматично завершено):",
                 "Встановити новий пароль",
                 fullUrl,
                 "Одноразове посилання дійсне протягом 15 хвилин. Якщо ви не надсилали цей запит, ваш поточний пароль залишається захищеним."
@@ -100,7 +100,7 @@ public class MockEmailService {
     }
 
     public void sendTwoFactorOtpEmail(String toEmail, String username, String otpCode) {
-        String subject = "Код підтвердження входу (2FA): " + otpCode + " — RepairHub";
+        String subject = "Код підтвердження входу (2FA): " + otpCode + " — FixPoint";
 
         MockEmailResponse email = MockEmailResponse.builder()
                 .id(UUID.randomUUID().toString())
@@ -118,7 +118,7 @@ public class MockEmailService {
         String html = """
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0b0f19; padding: 32px 16px; color: #e2e8f0;">
                   <div style="max-width: 520px; margin: 0 auto; background-color: #111827; border: 1px solid #1e293b; border-radius: 16px; padding: 32px;">
-                    <div style="font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 16px;">RepairHub • Безпека входу</div>
+                    <div style="font-size: 18px; font-weight: 700; color: #ffffff; margin-bottom: 16px;">FixPoint • Безпека входу</div>
                     <p style="font-size: 14px; line-height: 1.6; color: #cbd5e1; margin: 0 0 16px;">Вітаємо, <strong>%s</strong>! Для завершення входу у ваш обліковий запис введіть цей одноразовий 6-значний код двофакторної автентифікації:</p>
                     <div style="background-color: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 18px; text-align: center; margin: 24px 0;">
                       <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #38bdf8;">%s</span>
@@ -132,7 +132,7 @@ public class MockEmailService {
     }
 
     public void sendAccountLockedEmail(String toEmail, String username, String ipAddress) {
-        String subject = "Попередження про спроби входу до RepairHub";
+        String subject = "Попередження про спроби входу до FixPoint";
         String supportUrl = frontendUrl + "/support?email=" + escapeHtml(toEmail);
         String utcTime = ZonedDateTime.now(ZoneOffset.UTC).format(UTC_FORMATTER);
 
@@ -165,7 +165,7 @@ public class MockEmailService {
     }
 
     public void sendSupportReplyEmail(String toEmail, String username, Long ticketId, String ticketSubject, String replyMessage) {
-        String subject = "Відповідь служби підтримки RepairHub щодо звернення #" + ticketId;
+        String subject = "Відповідь служби підтримки FixPoint щодо звернення #" + ticketId;
 
         MockEmailResponse email = MockEmailResponse.builder()
                 .id(UUID.randomUUID().toString())
@@ -190,9 +190,9 @@ public class MockEmailService {
                 "Служба безпеки та підтримки",
                 "Вітаємо, <strong>" + escapeHtml(displayUser) + "</strong>!",
                 mainText,
-                "Відкрити RepairHub",
+                "Відкрити FixPoint",
                 frontendUrl,
-                "Дякуємо за звернення до центру безпеки сервісного центру RepairHub."
+                "Дякуємо за звернення до центру безпеки сервісного центру FixPoint."
         );
         dispatchEmail(toEmail, username, subject, "SUPPORT_REPLY", html);
     }
@@ -251,7 +251,7 @@ public class MockEmailService {
             try {
                 MimeMessage message = mailSender.createMimeMessage();
                 MimeMessageHelper helper = new MimeMessageHelper(message, false, StandardCharsets.UTF_8.name());
-                helper.setFrom(new InternetAddress(mailUsername.trim(), "RepairHub Сервісний Центр", StandardCharsets.UTF_8.name()));
+                helper.setFrom(new InternetAddress(mailUsername.trim(), "FixPoint Сервісний Центр", StandardCharsets.UTF_8.name()));
                 helper.setTo(recipient);
                 helper.setSubject(subject);
                 helper.setText(htmlBody, true);
@@ -274,7 +274,7 @@ public class MockEmailService {
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #0b0f19; padding: 32px 16px; color: #e2e8f0;">
                   <div style="max-width: 540px; margin: 0 auto; background-color: #111827; border: 1px solid #1e293b; border-radius: 16px; padding: 32px;">
                     <div style="display: inline-block; font-size: 11px; font-weight: 600; color: #818cf8; background-color: rgba(99, 102, 241, 0.14); padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;">%s</div>
-                    <div style="font-size: 20px; font-weight: 700; color: #ffffff; margin-bottom: 14px;">RepairHub</div>
+                    <div style="font-size: 20px; font-weight: 700; color: #ffffff; margin-bottom: 14px;">FixPoint</div>
                     <p style="font-size: 15px; color: #f8fafc; margin: 0 0 12px;">%s</p>
                     <div style="font-size: 14px; line-height: 1.6; color: #cbd5e1; margin: 0 0 24px;">%s</div>
                     <div style="margin: 26px 0;">

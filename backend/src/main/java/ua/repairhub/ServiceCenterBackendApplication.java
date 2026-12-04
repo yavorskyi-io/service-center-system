@@ -63,7 +63,7 @@ public class ServiceCenterBackendApplication {
                 log.info("Ініціалізовано стартовий склад запчастин");
             }
 
-            log.info("Серверний додаток RepairHub REST API успішно запущено!");
+            log.info("Серверний додаток FixPoint REST API успішно запущено!");
             log.info("Swagger UI документація доступна за адресою: http://localhost:8080/swagger-ui.html");
             log.info("OpenAPI специфікація: http://localhost:8080/v3/api-docs");
         };

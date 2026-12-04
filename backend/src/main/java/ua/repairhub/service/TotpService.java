@@ -36,7 +36,7 @@ public class TotpService {
     }
 
     public String buildOtpAuthUrl(String accountLabel, String secret) {
-        String issuer = "RepairHub";
+        String issuer = "FixPoint";
         String safeAccount = URLEncoder.encode(accountLabel, StandardCharsets.UTF_8).replace("+", "%20");
         String safeIssuer = URLEncoder.encode(issuer, StandardCharsets.UTF_8);
         return "otpauth://totp/" + safeIssuer + ":" + safeAccount

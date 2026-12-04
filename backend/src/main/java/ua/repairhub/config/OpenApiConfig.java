@@ -19,7 +19,7 @@ public class OpenApiConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("RepairHub CRM - Service Center REST API")
+                        .title("FixPoint CRM - Service Center REST API")
                         .description("Серверний REST API для інформаційної системи управління замовленнями сервісного центру (Варіант № 19)")
                         .version("v1.0.0")
                         .contact(new Contact()

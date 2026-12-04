@@ -424,7 +424,7 @@ public class AuthService {
         if (enforceExplicitLinkForLocal && !googleAlreadyConnected) {
             logAudit(user.getUsername(), user.getUsername(), user.getLastLoginIp(), ip, device, "GOOGLE_LINK_REQUIRED",
                     "Спроба входу через Google без попередньої прив'язки в профілі (" + normalizedEmail + ")");
-            throw new BadRequestException("Потрібне підтвердження: ця адреса вже має локальний акаунт RepairHub. Спочатку увійдіть за паролем, відкрийте «Мій профіль» і натисніть «Підключити Google-акаунт».");
+            throw new BadRequestException("Потрібне підтвердження: ця адреса вже має локальний акаунт FixPoint. Спочатку увійдіть за паролем, відкрийте «Мій профіль» і натисніть «Підключити Google-акаунт».");
         }
 
         user.setEmailVerified(true);

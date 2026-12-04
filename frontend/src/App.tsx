@@ -72,6 +72,10 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
+    api.warmupBackend();
+  }, []);
+
+  useEffect(() => {
     fetchOrders();
   }, [currentUser]);
 
