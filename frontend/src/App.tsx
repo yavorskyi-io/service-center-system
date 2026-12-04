@@ -266,7 +266,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#0B0F19] text-slate-100 flex flex-col font-sans antialiased">
       {toast && (
-        <div className={`fixed bottom-5 right-5 z-50 border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium animate-in fade-in slide-in-from-bottom-3 duration-200 ${
+        <div className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-5 sm:right-5 sm:max-w-md z-50 border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-medium animate-in fade-in slide-in-from-bottom-3 duration-200 ${
           toast.isError
             ? 'bg-rose-950/95 border-rose-500/40 text-rose-100'
             : 'bg-slate-900 border-slate-700 text-white'

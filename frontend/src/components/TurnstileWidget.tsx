@@ -155,7 +155,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
 
       <div
         ref={containerRef}
-        className={`w-[300px] min-h-[65px] flex items-center justify-center rounded-lg ${isTestKey ? 'h-[65px] max-h-[65px] overflow-hidden items-start' : ''}`}
+        className={`w-full max-w-full min-h-[65px] flex items-center justify-center rounded-lg overflow-x-auto ${isTestKey ? 'h-[65px] max-h-[65px] overflow-hidden items-start' : ''}`}
       />
 
       {loadError && (

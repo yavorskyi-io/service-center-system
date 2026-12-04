@@ -14,7 +14,7 @@ export const Logo: React.FC<LogoProps> = ({
   className = ''
 }) => {
   // Height sizing
-  const heightClass = size === 'sm' ? 'h-5' : size === 'lg' ? 'h-8' : 'h-6 sm:h-7';
+  const heightClass = size === 'sm' ? 'h-5' : size === 'lg' ? 'h-6 sm:h-8' : 'h-6 sm:h-7';
 
   return (
     <div className={`flex items-center gap-2 select-none ${className}`}>

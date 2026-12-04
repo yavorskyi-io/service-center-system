@@ -24,7 +24,9 @@ import {
   ClipboardList,
   LifeBuoy,
   Send,
-  ChevronDown
+  ChevronDown,
+  Menu,
+  X
 } from 'lucide-react';
 import type { Order, OrderStatus, AuthUser } from '../types';
 import { api } from '../services/api';
@@ -57,6 +59,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     return (saved === 'en' || saved === 'ua') ? saved : 'ua';
   });
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const t = translations[lang];
 
   const handleSelectLang = (newLang: Language) => {
@@ -95,16 +98,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setVisibleSections((prev) => ({ ...prev, [entry.target.id]: true }));
+            setVisibleSections((prev) =>
+              prev[entry.target.id] ? prev : { ...prev, [entry.target.id]: true }
+            );
             setActiveSection(entry.target.id);
-          } else {
-            setVisibleSections((prev) => ({ ...prev, [entry.target.id]: false }));
           }
         });
       },
       {
-        threshold: 0.25,
-        rootMargin: '0px 0px -10% 0px'
+        threshold: 0.05,
+        rootMargin: '0px 0px -30px 0px'
       }
     );
 
@@ -147,6 +150,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   };
 
   const scrollToSection = (id: string) => {
+    setIsMobileMenuOpen(false);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -163,16 +167,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   };
 
   const renderOrderTrackingCard = (order: Order) => (
-    <div key={order.id} className="bg-[#111827] border border-slate-800 rounded-2xl p-5 shadow-lg text-left">
+    <div key={order.id} className="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg text-left">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white font-mono">{order.orderNumber}</span>
             <span className="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono">
               {order.device.brand} {order.device.model}
             </span>
           </div>
-          <div className="flex items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
             <button
               onClick={() => handleCopy(order.trackingCode)}
               className="text-xs text-slate-400 hover:text-blue-400 font-mono flex items-center gap-1 transition-colors"
@@ -270,29 +274,29 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   return (
     <div className="min-h-screen bg-[#090D16] text-[#F8FAFC] flex flex-col font-sans selection:bg-blue-600 selection:text-white">
       {/* Sticky Header with Top Utility Bar + Main Navigation */}
-      <header className="sticky top-0 z-40 bg-[#0B0F19] border-b border-slate-800/80 shadow-md">
+      <header className="sticky top-0 z-40 bg-[#0B0F19]/95 backdrop-blur-md border-b border-slate-800/80 shadow-md">
         {/* Top Utility Information Bar */}
         <div className="bg-[#080B12] text-slate-400 text-xs border-b border-slate-800/60">
-          <div className="w-full px-4 sm:px-8 lg:px-12 h-9 flex items-center justify-between">
-            <div className="flex items-center gap-5 text-[12px] font-normal text-slate-300">
-              <span className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <span>{t.city}</span>
+          <div className="w-full px-3 sm:px-8 lg:px-12 h-8 sm:h-9 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 sm:gap-5 text-[11px] sm:text-[12px] font-normal text-slate-300 min-w-0">
+              <span className="flex items-center gap-1 sm:gap-1.5 truncate">
+                <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-cyan-400/80 sm:text-slate-400 shrink-0" />
+                <span className="truncate">{t.city}</span>
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="hidden md:flex items-center gap-1.5 shrink-0">
                 <Clock className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 <span>{t.workingHours}</span>
               </span>
             </div>
 
-            <div className="flex items-center gap-4 text-[12px]">
+            <div className="flex items-center gap-2.5 sm:gap-4 text-[11px] sm:text-[12px] shrink-0">
               {/* Telegram circular icon */}
               <a
                 href="https://t.me/"
                 target="_blank"
                 rel="noreferrer"
                 title="Telegram"
-                className="w-5 h-5 rounded-full bg-[#229ED9] hover:opacity-90 flex items-center justify-center text-white transition shadow-sm"
+                className="hidden sm:flex w-5 h-5 rounded-full bg-[#229ED9] hover:opacity-90 items-center justify-center text-white transition shadow-sm"
               >
                 <Send className="h-2.5 w-2.5 ml-[-1px]" />
               </a>
@@ -301,7 +305,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               <a
                 href="viber://chat"
                 title="Viber"
-                className="w-5 h-5 rounded-full bg-[#7360F2] hover:opacity-90 flex items-center justify-center text-white transition shadow-sm"
+                className="hidden sm:flex w-5 h-5 rounded-full bg-[#7360F2] hover:opacity-90 items-center justify-center text-white transition shadow-sm"
               >
                 <Phone className="h-2.5 w-2.5" />
               </a>
@@ -309,7 +313,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               {/* Phone hotline */}
               <a
                 href="tel:+380342554477"
-                className="font-medium text-slate-200 hover:text-white transition tracking-tight"
+                className="font-medium text-slate-200 hover:text-white transition tracking-tight whitespace-nowrap"
               >
                 +38 (0342) 55-44-77
               </a>
@@ -319,7 +323,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-                  className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer select-none text-[12px] pl-2 border-l border-slate-800 transition"
+                  className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer select-none text-[11px] sm:text-[12px] pl-2 border-l border-slate-800 transition"
                   title={lang === 'ua' ? 'Змінити мову' : 'Switch language'}
                 >
                   <span className="font-semibold">{lang.toUpperCase()}</span>
@@ -364,12 +368,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </div>
 
         {/* Main Navigation Bar */}
-        <div className="w-full px-4 sm:px-8 lg:px-12">
-          <div className="flex items-center justify-between h-16 sm:h-18 py-2 gap-4">
+        <div className="w-full px-3 sm:px-8 lg:px-12">
+          <div className="flex items-center justify-between h-14 sm:h-18 py-2 gap-2 sm:gap-4">
             {/* Brand Logo - Gear outline + FixPoint with glowing cyan focal dot on 'i' */}
             <div
               className="cursor-pointer select-none shrink-0 group"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             >
               <Logo size="lg" />
             </div>
@@ -421,7 +428,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </nav>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               {/* "Перевірити статус" outlined pill button */}
               <button
                 onClick={() => {
@@ -436,15 +443,18 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
               {/* "Залишити заявку" solid blue pill button */}
               <button
-                onClick={onOpenCreateModal}
-                className="inline-flex items-center justify-center px-5 py-2 rounded-full text-sm font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition duration-200 shadow-sm active:scale-95 cursor-pointer"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  onOpenCreateModal();
+                }}
+                className="inline-flex items-center justify-center px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium text-white bg-[#2563EB] hover:bg-[#1D4ED8] transition duration-200 shadow-sm active:scale-95 cursor-pointer whitespace-nowrap"
               >
                 {t.btnSubmitOrder}
               </button>
 
               {/* User / Login controls */}
               {currentUser ? (
-                <div className="flex items-center gap-1.5 pl-1">
+                <div className="flex items-center gap-1 pl-0.5 sm:pl-1">
                   <button
                     onClick={onOpenProfile}
                     className="p-2 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 transition"
@@ -455,7 +465,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   <button
                     onClick={onLogout}
                     title={t.btnLogout}
-                    className="p-2 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+                    className="hidden sm:inline-flex p-2 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
                   >
                     <LogOut className="h-4 w-4" />
                   </button>
@@ -479,9 +489,146 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   </button>
                 </div>
               )}
+
+              {/* Mobile Menu Hamburger Button */}
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition cursor-pointer"
+                aria-label={lang === 'ua' ? 'Відкрити меню' : 'Toggle menu'}
+                aria-expanded={isMobileMenuOpen}
+              >
+                {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
             </div>
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {isMobileMenuOpen && (
+          <div className="lg:hidden border-t border-slate-800/80 bg-[#0B0F19]/98 backdrop-blur-xl px-4 py-4 space-y-4 shadow-2xl">
+            <nav className="grid grid-cols-2 gap-2 text-sm">
+              {currentUser && (
+                <button
+                  onClick={() => scrollToSection('cabinet')}
+                  className="col-span-2 text-left px-3.5 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-blue-300 font-medium"
+                >
+                  {t.navCabinet}
+                </button>
+              )}
+              <button
+                onClick={() => scrollToSection('services')}
+                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-200 active:bg-slate-800"
+              >
+                {t.navServices}
+              </button>
+              <button
+                onClick={() => {
+                  scrollToSection('tracking');
+                  const searchInput = document.querySelector('input[placeholder*="квитанц"], input[placeholder*="TRK"], input[placeholder*="трек"]') as HTMLInputElement | null;
+                  if (searchInput) searchInput.focus();
+                }}
+                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-200 active:bg-slate-800"
+              >
+                {t.navStatus}
+              </button>
+              <button
+                onClick={() => scrollToSection('workflow')}
+                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-200 active:bg-slate-800"
+              >
+                {t.navWarranty}
+              </button>
+              <button
+                onClick={() => scrollToSection('about')}
+                className="text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-200 active:bg-slate-800"
+              >
+                {t.navCorporate}
+              </button>
+              <button
+                onClick={() => scrollToSection('contacts')}
+                className="col-span-2 text-left px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-200 active:bg-slate-800"
+              >
+                {t.navContacts}
+              </button>
+            </nav>
+
+            <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+              {currentUser ? (
+                <div className="flex items-center gap-2 w-full">
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onOpenProfile?.();
+                    }}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <User className="h-3.5 w-3.5 text-cyan-400" />
+                    <span>{t.btnProfile}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onLogout?.();
+                    }}
+                    className="py-2.5 px-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>{t.btnLogout}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 w-full">
+                  <button
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      onOpenLogin();
+                    }}
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 text-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-cyan-400" />
+                    <span>{t.btnLogin}</span>
+                  </button>
+                  {onOpenRegister && (
+                    <button
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                        onOpenRegister();
+                      }}
+                      className="flex-1 py-2.5 px-3 rounded-xl bg-blue-600/20 border border-blue-500/35 text-blue-300 text-xs font-semibold"
+                    >
+                      {t.btnRegister}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="w-full flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-slate-500" />
+                  <span>{t.workingHours}</span>
+                </span>
+                <div className="flex items-center gap-2">
+                  <a
+                    href="https://t.me/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#229ED9]/15 text-[#38BDF8] border border-[#229ED9]/30"
+                  >
+                    <Send className="h-3 w-3" />
+                    <span>Telegram</span>
+                  </a>
+                  <a
+                    href="viber://chat"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#7360F2]/15 text-[#A78BFA] border border-[#7360F2]/30"
+                  >
+                    <Phone className="h-3 w-3" />
+                    <span>Viber</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Floating Section Navigation Dots */}
@@ -580,33 +727,33 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </section>
       )}
 
-      <section id="hero" className={`fullpage-section flex flex-col justify-center py-14 relative ${searchAttempted ? 'overflow-y-auto min-h-screen h-auto py-20' : 'overflow-hidden'} border-b border-slate-800/60 bg-gradient-to-b from-[#0F172A]/40 to-transparent`}>
-        {/* Animated ambient background orbs */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[400px] bg-gradient-to-tr from-cyan-500/20 via-blue-600/20 to-indigo-600/20 rounded-full blur-[120px] pointer-events-none animate-pulse-glow -z-0" />
-        <div className="absolute top-1/3 left-1/4 w-[340px] h-[340px] bg-sky-400/15 rounded-full blur-[90px] pointer-events-none animate-pulse-glow-delayed -z-0" />
+      <section id="hero" className={`fullpage-section flex flex-col justify-center py-10 sm:py-14 relative ${searchAttempted ? 'overflow-y-auto h-auto py-12 sm:py-20' : 'overflow-hidden'} border-b border-slate-800/60 bg-gradient-to-b from-[#0F172A]/40 to-transparent`}>
+        {/* Animated ambient background orbs (scaled down on mobile for GPU performance) */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] sm:w-[720px] h-[200px] sm:h-[400px] bg-gradient-to-tr from-cyan-500/20 via-blue-600/20 to-indigo-600/20 rounded-full blur-[64px] sm:blur-[120px] pointer-events-none animate-pulse-glow -z-0" />
+        <div className="hidden sm:block absolute top-1/3 left-1/4 w-[340px] h-[340px] bg-sky-400/15 rounded-full blur-[90px] pointer-events-none animate-pulse-glow-delayed -z-0" />
 
         <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 section-reveal ${visibleSections['hero'] ? 'active' : ''}`}>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 text-xs font-medium mb-6 shadow-lg shadow-cyan-500/10 hover:border-cyan-400/60 transition-all cursor-default">
-            <span className="relative flex h-2 w-2">
+          <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 text-[11px] sm:text-xs font-medium mb-5 sm:mb-6 shadow-lg shadow-cyan-500/10 hover:border-cyan-400/60 transition-all cursor-default max-w-full">
+            <span className="relative flex h-2 w-2 shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
             </span>
-            <ShieldCheck className="h-4 w-4 text-cyan-400" />
-            <span>{t.heroBadge}</span>
+            <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-cyan-400 shrink-0" />
+            <span className="truncate">{t.heroBadge}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight max-w-4xl mx-auto leading-tight">
+          <h1 className="text-[26px] leading-[1.18] sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight max-w-4xl mx-auto sm:leading-tight">
             {t.heroTitle1}
             <span className="animate-rainbow-text inline-block font-black">
               {t.heroTitle2}
             </span>
           </h1>
 
-          <p className="mt-4 sm:mt-6 text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
+          <p className="mt-3.5 sm:mt-6 text-xs sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
             {t.heroSubtitle}
           </p>
 
-          <div id="tracking" className="mt-8 max-w-2xl mx-auto bg-[#111827] p-2.5 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl shadow-cyan-950/25 focus-within:border-cyan-500/60 focus-within:shadow-cyan-500/20 transition-all duration-300">
+          <div id="tracking" className="mt-6 sm:mt-8 max-w-2xl mx-auto bg-[#111827] p-2.5 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl shadow-cyan-950/25 focus-within:border-cyan-500/60 focus-within:shadow-cyan-500/20 transition-all duration-300">
             <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
@@ -627,12 +774,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <span>{isSearching ? t.searchSearching : t.searchBtn}</span>
               </button>
             </form>
-            <div className="flex items-center justify-between mt-2.5 px-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 px-1 sm:px-2 text-[11px] text-slate-500 text-left">
               <span>{t.searchHint}</span>
               <button
                 type="button"
                 onClick={() => setSearchQuery('TRK-A8F91B')}
-                className="text-cyan-400 hover:text-cyan-300 hover:underline font-mono transition-colors"
+                className="text-cyan-400 hover:text-cyan-300 hover:underline font-mono transition-colors shrink-0"
               >
                 {t.searchTry}
               </button>
@@ -676,35 +823,35 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           )}
 
           {!searchAttempted && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 max-w-4xl mx-auto mt-12 text-left">
-              <div className="p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-cyan-500/50 pop-card delay-1">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 max-w-4xl mx-auto mt-8 sm:mt-12 text-left">
+              <div className="p-3 sm:p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-cyan-500/50 pop-card delay-1">
                 <Clock className="h-5 w-5 text-cyan-400 mb-2 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300" />
-                <div className="text-sm font-bold text-white">{t.feature1Title}</div>
-                <div className="text-xs text-slate-400">{t.feature1Desc}</div>
+                <div className="text-xs sm:text-sm font-bold text-white">{t.feature1Title}</div>
+                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">{t.feature1Desc}</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-sky-500/50 pop-card delay-2">
+              <div className="p-3 sm:p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-sky-500/50 pop-card delay-2">
                 <ShieldCheck className="h-5 w-5 text-sky-400 mb-2 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300" />
-                <div className="text-sm font-bold text-white">{t.feature2Title}</div>
-                <div className="text-xs text-slate-400">{t.feature2Desc}</div>
+                <div className="text-xs sm:text-sm font-bold text-white">{t.feature2Title}</div>
+                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">{t.feature2Desc}</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-blue-500/50 pop-card delay-3">
+              <div className="p-3 sm:p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-blue-500/50 pop-card delay-3">
                 <Wrench className="h-5 w-5 text-blue-400 mb-2 group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300" />
-                <div className="text-sm font-bold text-white">{t.feature3Title}</div>
-                <div className="text-xs text-slate-400">{t.feature3Desc}</div>
+                <div className="text-xs sm:text-sm font-bold text-white">{t.feature3Title}</div>
+                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">{t.feature3Desc}</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-indigo-500/50 pop-card delay-4">
+              <div className="p-3 sm:p-3.5 rounded-xl bg-[#111827]/80 border border-slate-800 card-hover group cursor-default hover:border-indigo-500/50 pop-card delay-4">
                 <CheckCircle2 className="h-5 w-5 text-indigo-400 mb-2 group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300" />
-                <div className="text-sm font-bold text-white">{t.feature4Title}</div>
-                <div className="text-xs text-slate-400">{t.feature4Desc}</div>
+                <div className="text-xs sm:text-sm font-bold text-white">{t.feature4Title}</div>
+                <div className="text-[11px] sm:text-xs text-slate-400 mt-0.5">{t.feature4Desc}</div>
               </div>
             </div>
           )}
         </div>
       </section>
 
-      <section id="services" className="fullpage-section flex flex-col justify-center py-14 relative overflow-hidden border-b border-slate-800/80">
+      <section id="services" className="fullpage-section flex flex-col justify-center py-10 sm:py-14 relative overflow-hidden border-b border-slate-800/80">
         <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full section-reveal ${visibleSections['services'] ? 'active' : ''}`}>
-          <div className="text-center max-w-3xl mx-auto mb-12">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold mb-3">
               <Wrench className="h-3.5 w-3.5 text-cyan-400" />
               <span>{t.servicesHeaderBadge}</span>
@@ -853,9 +1000,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </div>
       </section>
 
-      <section id="workflow" className="fullpage-section flex flex-col justify-center py-14 relative overflow-hidden border-b border-slate-800/80 bg-[#0F172A]/25">
+      <section id="workflow" className="fullpage-section flex flex-col justify-center py-10 sm:py-14 relative overflow-hidden border-b border-slate-800/80 bg-[#0F172A]/25">
         <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full section-reveal ${visibleSections['workflow'] ? 'active' : ''}`}>
-          <div className="text-center max-w-3xl mx-auto mb-10">
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold mb-3">
               <ClipboardList className="h-3.5 w-3.5 text-cyan-400" />
               <span>{t.workflowBadge}</span>
@@ -938,9 +1085,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </div>
       </section>
 
-      <section id="about" className="fullpage-section flex flex-col justify-between pt-12 relative overflow-hidden bg-[#0F172A]/30 border-b border-slate-800">
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full my-auto py-6 section-reveal ${visibleSections['about'] ? 'active' : ''}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+      <section id="about" className="fullpage-section flex flex-col justify-between pt-10 sm:pt-12 relative overflow-hidden bg-[#0F172A]/30 border-b border-slate-800">
+        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full my-auto py-4 sm:py-6 section-reveal ${visibleSections['about'] ? 'active' : ''}`}>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
             <div>
               <div className="inline-block text-xs font-bold text-cyan-400 uppercase tracking-wider mb-2">
                 {t.aboutBadge}
@@ -955,23 +1102,23 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 {t.aboutP2}
               </p>
 
-              <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-slate-800">
-                <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-1">
-                  <div className="text-2xl font-bold text-white font-mono">8+</div>
-                  <div className="text-xs text-slate-400 mt-1">{t.aboutStatYears}</div>
+              <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-6 sm:mt-8 pt-6 border-t border-slate-800">
+                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-1">
+                  <div className="text-lg sm:text-2xl font-bold text-white font-mono whitespace-nowrap">8+</div>
+                  <div className="text-[11px] sm:text-xs text-slate-400 mt-1 leading-tight">{t.aboutStatYears}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-2">
-                  <div className="text-2xl font-bold text-white font-mono">14 200+</div>
-                  <div className="text-xs text-slate-400 mt-1">{t.aboutStatRepairs}</div>
+                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-2">
+                  <div className="text-lg sm:text-2xl font-bold text-white font-mono whitespace-nowrap">14 200+</div>
+                  <div className="text-[11px] sm:text-xs text-slate-400 mt-1 leading-tight">{t.aboutStatRepairs}</div>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-3">
-                  <div className="text-2xl font-bold text-cyan-400 font-mono">98.6%</div>
-                  <div className="text-xs text-slate-400 mt-1">{t.aboutStatSuccess}</div>
+                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-900/40 border border-slate-800/80 card-hover pop-card delay-3">
+                  <div className="text-lg sm:text-2xl font-bold text-cyan-400 font-mono whitespace-nowrap">98.6%</div>
+                  <div className="text-[11px] sm:text-xs text-slate-400 mt-1 leading-tight">{t.aboutStatSuccess}</div>
                 </div>
               </div>
             </div>
 
-            <div id="contacts" className="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 pop-card delay-4">
+            <div id="contacts" className="bg-[#111827] border border-slate-800 rounded-2xl p-5 sm:p-8 pop-card delay-4">
               <h3 className="text-base font-bold text-white mb-4">{t.contactsTitle}</h3>
 
               <div className="space-y-4 text-xs text-slate-300">
@@ -991,7 +1138,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   </div>
                   <div>
                     <span className="font-semibold text-white block">{t.contactHotlineLabel}</span>
-                    <span className="text-slate-400 font-mono">+38 (0342) 55-44-77 • +38 (067) 123-45-67</span>
+                    <div className="text-slate-400 font-mono flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                      <a href="tel:+380342554477" className="hover:text-cyan-300 transition-colors">+38 (0342) 55-44-77</a>
+                      <span className="text-slate-600 hidden sm:inline">•</span>
+                      <a href="tel:+380671234567" className="hover:text-cyan-300 transition-colors">+38 (067) 123-45-67</a>
+                    </div>
                   </div>
                 </div>
 
@@ -1006,7 +1157,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 </div>
               </div>
 
-              <div className="mt-6 pt-5 border-t border-slate-800 flex items-center justify-between">
+              <div className="mt-6 pt-5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-slate-400">{t.contactCtaText}</span>
                 <button
                   onClick={onOpenCreateModal}

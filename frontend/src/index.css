@@ -3,44 +3,43 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    scroll-snap-type: y mandatory;
-    scroll-padding-top: 104px;
+    scroll-padding-top: 92px;
   }
   body {
     background-color: #0B0F19;
     color: #F8FAFC;
+    overflow-x: clip;
     @apply antialiased font-sans min-h-screen selection:bg-blue-600 selection:text-white;
   }
 }
 
+/* Mobile-first sections: natural flow without forced 100vh or aggressive snap */
 .fullpage-section {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  min-height: 100vh;
+  min-height: auto;
 }
 
-/* 3D Dynamic Section Entrance */
+/* Mobile-first entrance: lightweight 2D fade-up (no heavy 3D perspective on phones) */
 .section-reveal {
   opacity: 0;
-  transform: perspective(1200px) rotateX(12deg) translateY(60px) scale(0.92);
-  transition: opacity 6.4s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 6.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(18px);
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .section-reveal.active {
   opacity: 1;
-  transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  transform: translateY(0);
 }
 
-/* Elastic Spring Pop for Cards on Entrance */
+/* Mobile-first card entrance: crisp & fast */
 .pop-card {
   opacity: 0;
-  transform: translateY(40px) scale(0.9);
-  transition: opacity 5.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-              transform 5.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-              border-color 0.6s ease,
-              box-shadow 0.6s ease;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease,
+              box-shadow 0.25s ease;
 }
 
 .active .pop-card {
@@ -48,23 +47,65 @@
   transform: translateY(0) scale(1);
 }
 
-.active .pop-card.delay-1 { transition-delay: 800ms; }
-.active .pop-card.delay-2 { transition-delay: 1600ms; }
-.active .pop-card.delay-3 { transition-delay: 2400ms; }
-.active .pop-card.delay-4 { transition-delay: 3200ms; }
-.active .pop-card.delay-5 { transition-delay: 4000ms; }
-.active .pop-card.delay-6 { transition-delay: 4800ms; }
+.active .pop-card.delay-1 { transition-delay: 40ms; }
+.active .pop-card.delay-2 { transition-delay: 80ms; }
+.active .pop-card.delay-3 { transition-delay: 120ms; }
+.active .pop-card.delay-4 { transition-delay: 160ms; }
+.active .pop-card.delay-5 { transition-delay: 200ms; }
+.active .pop-card.delay-6 { transition-delay: 240ms; }
 
-.card-hover {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              border-color 0.3s ease,
-              box-shadow 0.35s ease;
+/* Desktop enhancements (>= 1024px): smooth proximity snap + rich 3D entrance */
+@media (min-width: 1024px) {
+  html {
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 104px;
+  }
+
+  .fullpage-section {
+    scroll-snap-align: start;
+    min-height: calc(100vh - 104px);
+  }
+
+  .section-reveal {
+    transform: perspective(1200px) rotateX(6deg) translateY(32px) scale(0.97);
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .section-reveal.active {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+
+  .pop-card {
+    transform: translateY(24px) scale(0.95);
+    transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+  }
+
+  .active .pop-card.delay-1 { transition-delay: 70ms; }
+  .active .pop-card.delay-2 { transition-delay: 140ms; }
+  .active .pop-card.delay-3 { transition-delay: 210ms; }
+  .active .pop-card.delay-4 { transition-delay: 280ms; }
+  .active .pop-card.delay-5 { transition-delay: 350ms; }
+  .active .pop-card.delay-6 { transition-delay: 420ms; }
 }
 
-.card-hover:hover {
-  transform: translateY(-8px) scale(1.025);
-  box-shadow: 0 20px 40px -12px rgba(56, 189, 248, 0.3);
-  border-color: rgba(56, 189, 248, 0.45);
+.card-hover {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease,
+              box-shadow 0.28s ease;
+}
+
+/* Only apply hover-lift on mouse/trackpad devices so cards don't stick lifted on touchscreens */
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover {
+    transform: translateY(-5px) scale(1.015);
+    box-shadow: 0 16px 32px -12px rgba(56, 189, 248, 0.24);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -115,7 +156,14 @@
   background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: electric-glow-flow 8s ease-in-out infinite;
-  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.5));
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
+}
+
+@media (min-width: 768px) {
+  .animate-rainbow-text,
+  .animate-electric-text {
+    filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.5));
+  }
 }
 
 .animate-gradient-text {
@@ -128,7 +176,7 @@
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-6px);
   }
 }
 
@@ -137,16 +185,8 @@
     transform: translateY(0px) rotate(0deg);
   }
   50% {
-    transform: translateY(-12px) rotate(2deg);
+    transform: translateY(-8px) rotate(2deg);
   }
-}
-
-.animate-float {
-  animation: float 32s ease-in-out infinite;
-}
-
-.animate-float-slow {
-  animation: float-slow 56s ease-in-out infinite;
 }
 
 @keyframes pulse-glow {
@@ -155,17 +195,28 @@
     transform: scale(1);
   }
   50% {
-    opacity: 0.7;
-    transform: scale(1.1);
+    opacity: 0.65;
+    transform: scale(1.08);
   }
 }
 
-.animate-pulse-glow {
-  animation: pulse-glow 56s ease-in-out infinite;
-}
+/* Keep continuous ambient/float animations on desktop; keep mobile GPU silky smooth */
+@media (min-width: 768px) {
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
 
-.animate-pulse-glow-delayed {
-  animation: pulse-glow 56s ease-in-out infinite 28s;
+  .animate-float-slow {
+    animation: float-slow 8s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 10s ease-in-out infinite;
+  }
+
+  .animate-pulse-glow-delayed {
+    animation: pulse-glow 12s ease-in-out infinite 4s;
+  }
 }
 
 @keyframes shimmer-sweep {
@@ -192,20 +243,33 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0.2) 50%,
     transparent 100%
   );
-  animation: shimmer-sweep 3s infinite;
+  animation: shimmer-sweep 3.5s infinite;
   pointer-events: none;
 }
 
-.card-hover {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-              border-color 0.3s ease,
-              box-shadow 0.3s ease;
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+  }
 
-.card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 30px -10px rgba(59, 130, 246, 0.15);
+  .section-reveal,
+  .pop-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .animate-rainbow-text,
+  .animate-electric-text,
+  .animate-float,
+  .animate-float-slow,
+  .animate-pulse-glow,
+  .animate-pulse-glow-delayed,
+  .shimmer-btn::after {
+    animation: none !important;
+  }
 }
