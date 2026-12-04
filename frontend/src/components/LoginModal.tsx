@@ -27,6 +27,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [captchaData, setCaptchaData] = useState<CaptchaData | null>(null);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [loading, setLoading] = useState(false);
@@ -85,6 +86,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
     } catch (err: any) {
       setError(err.message || 'Помилка автентифікації');
       setTurnstileToken(null);
+      setTurnstileResetKey((k) => k + 1);
       loadCaptcha();
     } finally {
       setLoading(false);
@@ -107,9 +109,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const isLockedError = Boolean(error && (error.includes('заблоковано') || error.includes('обмежено')));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#0B0F19]/60">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+      <div className="bg-[#111827] border border-slate-700 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-800 bg-[#0B0F19]/60">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
               <Lock className="h-4 w-4" />
@@ -127,7 +129,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleLogin} className="p-6 space-y-3.5">
+        <form onSubmit={handleLogin} className="p-4 sm:p-6 space-y-3.5">
           {error && (
             <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs space-y-2">
               <div className="flex items-start gap-2.5">
@@ -233,11 +235,19 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
 
           <TurnstileWidget
+            resetKey={turnstileResetKey}
             onVerify={(token) => {
               setTurnstileToken(token);
               setError(null);
             }}
             onExpire={() => setTurnstileToken(null)}
+            fallbackCaptcha={captchaData}
+            fallbackAnswer={captchaAnswer}
+            onFallbackAnswerChange={(val) => {
+              setCaptchaAnswer(val);
+              setError(null);
+            }}
+            onReloadFallback={loadCaptcha}
           />
 
           <button

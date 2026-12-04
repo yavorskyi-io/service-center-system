@@ -25,6 +25,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [captchaAnswer, setCaptchaAnswer] = useState('');
   const [captchaData, setCaptchaData] = useState<CaptchaData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -140,6 +141,8 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       setRegisteredEmail(targetEmail);
     } catch (err: any) {
       setErrorMessage(err.message || 'Помилка реєстрації');
+      setTurnstileToken(null);
+      setTurnstileResetKey((k) => k + 1);
       loadCaptcha();
     } finally {
       setIsSubmitting(false);
@@ -149,8 +152,8 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 sm:p-8 text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-4 sm:p-8 text-slate-100">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-slate-400 hover:text-white transition-colors p-1 rounded-lg hover:bg-slate-800"
@@ -383,11 +386,19 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
             </div>
 
             <TurnstileWidget
+              resetKey={turnstileResetKey}
               onVerify={(token) => {
                 setTurnstileToken(token);
                 setErrorMessage('');
               }}
               onExpire={() => setTurnstileToken(null)}
+              fallbackCaptcha={captchaData}
+              fallbackAnswer={captchaAnswer}
+              onFallbackAnswerChange={(val) => {
+                setCaptchaAnswer(val);
+                setErrorMessage('');
+              }}
+              onReloadFallback={loadCaptcha}
             />
 
             <button
