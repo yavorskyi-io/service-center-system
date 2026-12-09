@@ -1,6 +1,7 @@
 import React from 'react';
-import { Wrench, Package, Search, Plus, Laptop, ShieldCheck, UserCheck, LogOut, Users, Shield, ShieldAlert, User } from 'lucide-react';
+import { Wrench, Package, Search, Plus, Laptop, ShieldCheck, UserCheck, LogOut, Users, Shield, ShieldAlert, User, Sun, Moon } from 'lucide-react';
 import type { AuthUser } from '../types';
+import type { ThemeMode } from '../utils/theme';
 import { Logo } from './Logo';
 
 interface NavbarProps {
@@ -10,6 +11,8 @@ interface NavbarProps {
   currentUser: AuthUser;
   onLogout: () => void;
   onOpenProfile: () => void;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -19,6 +22,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentUser,
   onLogout,
   onOpenProfile,
+  theme = 'dark',
+  onToggleTheme,
 }) => {
   const isAdmin = currentUser.role === 'ROLE_ADMIN';
   const isManager = currentUser.role === 'ROLE_MANAGER';
@@ -146,6 +151,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onToggleTheme && (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                title={theme === 'light' ? 'Темна тема' : 'Світла тема'}
+                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition-colors cursor-pointer"
+              >
+                {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5 text-amber-300" />}
+              </button>
+            )}
+
             <button
               onClick={onOpenProfile}
               title="Профіль безпеки та 2FA"

@@ -26,9 +26,12 @@ import {
   Send,
   ChevronDown,
   Menu,
-  X
+  X,
+  Sun,
+  Moon
 } from 'lucide-react';
 import type { Order, OrderStatus, AuthUser } from '../types';
+import type { ThemeMode } from '../utils/theme';
 import { api } from '../services/api';
 import { translations, type Language } from '../utils/translations';
 import { Logo } from './Logo';
@@ -36,6 +39,8 @@ import { Logo } from './Logo';
 interface ClientPortalProps {
   currentUser?: AuthUser | null;
   myOrders?: Order[];
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   onOpenLogin: () => void;
   onOpenCreateModal: () => void;
   onOpenRegister?: () => void;
@@ -47,6 +52,8 @@ interface ClientPortalProps {
 export const ClientPortal: React.FC<ClientPortalProps> = ({
   currentUser,
   myOrders = [],
+  theme = 'dark',
+  onToggleTheme,
   onOpenLogin,
   onOpenCreateModal,
   onOpenRegister,
@@ -317,6 +324,27 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               >
                 +38 (0342) 55-44-77
               </a>
+
+              {/* Light / Dark Theme Toggle */}
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer select-none pl-2 border-l border-slate-800 transition"
+                  title={
+                    theme === 'light'
+                      ? lang === 'ua' ? 'Перемкнути на темну тему' : 'Switch to dark theme'
+                      : lang === 'ua' ? 'Перемкнути на світлу тему' : 'Switch to light theme'
+                  }
+                  aria-label={theme === 'light' ? 'Dark theme' : 'Light theme'}
+                >
+                  {theme === 'light' ? (
+                    <Moon className="h-3.5 w-3.5 text-slate-700" />
+                  ) : (
+                    <Sun className="h-3.5 w-3.5 text-amber-300" />
+                  )}
+                </button>
+              )}
 
               {/* Interactive Language dropdown */}
               <div className="relative">

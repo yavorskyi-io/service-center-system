@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, RefreshCw, AlertCircle, Keyboard } from 'lucide-react';
 import type { CaptchaData } from '../types';
+import { subscribeTheme } from '../utils/theme';
 
 declare global {
   interface Window {
@@ -45,7 +46,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
   onVerify,
   onExpire,
   siteKey = import.meta.env.VITE_CLOUDFLARE_TURNSTILE_SITE_KEY || '3x00000000000000000000FF',
-  theme = 'dark',
+  theme,
   className = '',
   resetKey = 0,
   fallbackCaptcha,
@@ -53,6 +54,11 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
   onFallbackAnswerChange,
   onReloadFallback
 }) => {
+  const [appTheme, setAppTheme] = useState<'dark' | 'light'>(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('light') ? 'light' : 'dark'
+  );
+  useEffect(() => subscribeTheme(setAppTheme), []);
+  const resolvedTheme = theme || appTheme;
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -111,7 +117,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
 
         const id = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
-          theme,
+          theme: resolvedTheme,
           size: widgetSize,
           language: 'uk',
           retry: 'auto',
@@ -211,7 +217,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, theme, resetKey, internalRetry, showManualFallback]);
+  }, [siteKey, resolvedTheme, resetKey, internalRetry, showManualFallback]);
 
   const handleSimulatePass = () => {
     const dummyToken = '3x00000000000000000000FF';

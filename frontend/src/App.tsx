@@ -21,8 +21,15 @@ import { WarehouseView } from './components/WarehouseView';
 import { ClientsView } from './components/ClientsView';
 import { StaffView } from './components/StaffView';
 import { Search, RefreshCw, CheckCircle2, AlertCircle, LayoutGrid, List, X } from 'lucide-react';
+import { applyTheme, getInitialTheme, type ThemeMode } from './utils/theme';
 
 export const App: React.FC = () => {
+  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => api.getCurrentUser());
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -293,6 +300,8 @@ export const App: React.FC = () => {
         <ClientPortal
           currentUser={currentUser}
           myOrders={orders}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onOpenLogin={() => setIsLoginModalOpen(true)}
           onOpenRegister={() => setIsRegisterModalOpen(true)}
           onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -309,6 +318,8 @@ export const App: React.FC = () => {
             currentUser={currentUser}
             onLogout={handleLogout}
             onOpenProfile={() => setIsProfileModalOpen(true)}
+            theme={theme}
+            onToggleTheme={toggleTheme}
           />
 
           <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full space-y-6">
