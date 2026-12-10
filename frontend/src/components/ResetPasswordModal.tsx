@@ -3,6 +3,7 @@ import { X, Lock, Key, Check, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { api } from '../services/api';
 import type { CaptchaData } from '../types';
 import { TurnstileWidget } from './TurnstileWidget';
+import { useLanguage } from '../utils/i18n';
 
 interface ResetPasswordModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
   onClose,
   onSwitchToLogin
 }) => {
+  const { tr } = useLanguage();
   const [token, setToken] = useState(initialToken);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -61,10 +63,10 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
   const passedCount = [hasLength, hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
 
   const getStrengthLabel = () => {
-    if (newPassword.length === 0) return { label: 'Введіть пароль', color: 'bg-slate-700', text: 'text-slate-400', width: '0%' };
-    if (passedCount <= 2) return { label: 'Слабкий пароль', color: 'bg-rose-500', text: 'text-rose-400', width: '30%' };
-    if (passedCount <= 4) return { label: 'Середній рівень', color: 'bg-amber-500', text: 'text-amber-400', width: '65%' };
-    return { label: 'Надійний пароль', color: 'bg-emerald-500', text: 'text-emerald-400', width: '100%' };
+    if (newPassword.length === 0) return { label: tr('Введіть пароль', 'Enter password'), color: 'bg-slate-700', text: 'text-slate-400', width: '0%' };
+    if (passedCount <= 2) return { label: tr('Слабкий пароль', 'Weak password'), color: 'bg-rose-500', text: 'text-rose-400', width: '30%' };
+    if (passedCount <= 4) return { label: tr('Середній рівень', 'Medium strength'), color: 'bg-amber-500', text: 'text-amber-400', width: '65%' };
+    return { label: tr('Надійний пароль', 'Strong password'), color: 'bg-emerald-500', text: 'text-emerald-400', width: '100%' };
   };
 
   const strength = getStrengthLabel();
@@ -74,7 +76,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
     e.preventDefault();
     if (!isValid) return;
     if (!turnstileToken && (!captchaData || captchaAnswer.trim().length === 0)) {
-      setErrorMessage('Будь ласка, підтвердіть перевірку Cloudflare Turnstile');
+      setErrorMessage(tr('Будь ласка, підтвердіть перевірку Cloudflare Turnstile', 'Please complete the Cloudflare Turnstile verification'));
       return;
     }
 
@@ -93,7 +95,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
         onSwitchToLogin();
       }, 2200);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Помилка скидання пароля');
+      setErrorMessage(err.message || tr('Помилка скидання пароля', 'Password reset error'));
       setTurnstileToken(null);
       setTurnstileResetKey((k) => k + 1);
       loadCaptcha();
@@ -119,8 +121,8 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
             <Key className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Новий пароль</h2>
-            <p className="text-xs text-slate-400">Після зміни пароля попередні сеанси буде завершено</p>
+            <h2 className="text-xl font-bold tracking-tight text-white">{tr('Новий пароль', 'New Password')}</h2>
+            <p className="text-xs text-slate-400">{tr('Після зміни пароля попередні сеанси буде завершено', 'Previous sessions will be terminated after changing password')}</p>
           </div>
         </div>
 
@@ -136,23 +138,23 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
             <div className="w-14 h-14 bg-emerald-500/20 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400">
               <Check className="w-7 h-7" />
             </div>
-            <h3 className="text-base font-bold text-white">Пароль оновлено!</h3>
+            <h3 className="text-base font-bold text-white">{tr('Пароль оновлено!', 'Password updated!')}</h3>
             <p className="text-xs text-emerald-300">{successMessage}</p>
-            <p className="text-xs text-slate-400 pt-1">Перехід до форми входу...</p>
+            <p className="text-xs text-slate-400 pt-1">{tr('Перехід до форми входу...', 'Redirecting to sign in...')}</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {!initialToken && (
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Токен відновлення *
+                  {tr('Токен відновлення *', 'Recovery Token *')}
                 </label>
                 <input
                   type="text"
                   required
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
-                  placeholder="Вставте токен із листа"
+                  placeholder={tr('Вставте токен із листа', 'Paste the token from the email')}
                   className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-xs font-mono text-white focus:outline-none focus:border-indigo-500 transition"
                 />
               </div>
@@ -160,7 +162,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Новий пароль *
+                {tr('Новий пароль *', 'New Password *')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -184,7 +186,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Підтвердження нового пароля *
+                {tr('Підтвердження нового пароля *', 'Confirm New Password *')}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -201,7 +203,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 
             <div className="p-3 bg-slate-800/80 border border-slate-700/80 rounded-xl space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Складність пароля:</span>
+                <span className="text-slate-400 font-medium">{tr('Складність пароля:', 'Password strength:')}</span>
                 <span className={`font-semibold ${strength.text}`}>{strength.label}</span>
               </div>
               <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
@@ -214,27 +216,27 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
               <div className="grid grid-cols-2 gap-1 text-[11px] pt-1">
                 <div className={`flex items-center gap-1.5 ${hasLength ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${hasLength ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Мін. 8 символів</span>
+                  <span>{tr('Мін. 8 символів', 'Min. 8 characters')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasUpper ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${hasUpper ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Велика літера</span>
+                  <span>{tr('Велика літера', 'Uppercase letter')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasLower ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${hasLower ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Мала літера</span>
+                  <span>{tr('Мала літера', 'Lowercase letter')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasNumber ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${hasNumber ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Цифра (0-9)</span>
+                  <span>{tr('Цифра (0-9)', 'Number (0-9)')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasSpecial ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${hasSpecial ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Спецсимвол</span>
+                  <span>{tr('Спецсимвол', 'Special character')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${isMatch ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3 h-3 ${isMatch ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Співпадають</span>
+                  <span>{tr('Співпадають', 'Passwords match')}</span>
                 </div>
               </div>
             </div>
@@ -260,7 +262,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
               disabled={!isValid || isSubmitting}
               className="w-full py-2.5 px-4 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-emerald-500/25 transition duration-200"
             >
-              {isSubmitting ? 'Збереження...' : 'Зберегти новий пароль'}
+              {isSubmitting ? tr('Збереження...', 'Saving...') : tr('Зберегти новий пароль', 'Save New Password')}
             </button>
           </form>
         )}

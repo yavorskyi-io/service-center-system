@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, ShieldAlert, KeyRound, AlertCircle, Smartphone, Mail } from 'lucide-react';
 import { api } from '../services/api';
 import type { AuthUser } from '../types';
+import { useLanguage } from '../utils/i18n';
 
 interface TwoFactorModalProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
   onClose,
   onSuccess
 }) => {
+  const { tr } = useLanguage();
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -38,7 +40,7 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (code.trim().length !== 6) {
-      setErrorMessage('Код повинен містити рівно 6 цифр');
+      setErrorMessage(tr('Код повинен містити рівно 6 цифр', 'The code must contain exactly 6 digits'));
       return;
     }
 
@@ -50,7 +52,7 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
       onSuccess(user);
       onClose();
     } catch (err: any) {
-      setErrorMessage(err.message || 'Невірний або прострочений код');
+      setErrorMessage(err.message || tr('Невірний або прострочений код', 'Invalid or expired code'));
     } finally {
       setIsSubmitting(false);
     }
@@ -71,9 +73,9 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
             {isTotp ? <Smartphone className="w-6 h-6 text-white" /> : <ShieldAlert className="w-6 h-6 text-white" />}
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Підтвердження 2FA</h2>
+            <h2 className="text-xl font-bold tracking-tight text-white">{tr('Підтвердження 2FA', '2FA Verification')}</h2>
             <p className="text-xs text-slate-400">
-              Акаунт: <span className="font-semibold text-slate-200 font-mono">{username}</span>
+              {tr('Акаунт:', 'Account:')} <span className="font-semibold text-slate-200 font-mono">{username}</span>
             </p>
           </div>
         </div>
@@ -90,14 +92,16 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
             <>
               <Smartphone className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                Введіть поточний 6-значний код із застосунку <strong>Google Authenticator</strong>. Комбінація оновлюється кожні 30 секунд.
+                {tr('Введіть поточний 6-значний код із застосунку', 'Enter the current 6-digit code from')}{' '}
+                <strong>Google Authenticator</strong>.{' '}
+                {tr('Комбінація оновлюється кожні 30 секунд.', 'The code refreshes every 30 seconds.')}
               </span>
             </>
           ) : (
             <>
               <Mail className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
               <span>
-                На вашу електронну пошту надіслано одноразовий 6-значний код підтвердження (дійсний 5 хвилин).
+                {tr('На вашу електронну пошту надіслано одноразовий 6-значний код підтвердження (дійсний 5 хвилин).', 'A one-time 6-digit verification code has been sent to your email (valid for 5 minutes).')}
               </span>
             </>
           )}
@@ -106,7 +110,7 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              {isTotp ? '6-значний код з автентифікатора *' : '6-значний код із листа *'}
+              {isTotp ? tr('6-значний код з автентифікатора *', '6-digit authenticator code *') : tr('6-значний код із листа *', '6-digit code from email *')}
             </label>
             <div className="relative">
               <KeyRound className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -128,7 +132,7 @@ export const TwoFactorModal: React.FC<TwoFactorModalProps> = ({
             disabled={code.length !== 6 || isSubmitting}
             className="w-full py-2.5 px-4 rounded-xl font-semibold text-white bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-amber-500/25 transition duration-200"
           >
-            {isSubmitting ? 'Перевірка коду...' : 'Підтвердити вхід'}
+            {isSubmitting ? tr('Перевірка коду...', 'Verifying code...') : tr('Підтвердити вхід', 'Verify Sign In')}
           </button>
         </form>
       </div>

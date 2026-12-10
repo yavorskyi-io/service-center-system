@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Order, AuthUser } from '../types';
 import { ClipboardList, Clock, CheckCircle2, DollarSign, Wrench, Search, PackageCheck } from 'lucide-react';
+import { useLanguage } from '../utils/i18n';
 
 interface StatsCardsProps {
   orders: Order[];
@@ -8,6 +9,9 @@ interface StatsCardsProps {
 }
 
 export const StatsCards: React.FC<StatsCardsProps> = ({ orders, currentUser }) => {
+  const { lang, tr } = useLanguage();
+  const locale = lang === 'en' ? 'en-US' : 'uk-UA';
+
   const totalOrders = orders.length;
   const inProgress = orders.filter(o => o.status === 'IN_PROGRESS' || o.status === 'IN_DIAGNOSTICS' || o.status === 'PENDING_APPROVAL').length;
   const ready = orders.filter(o => o.status === 'READY_FOR_PICKUP').length;
@@ -21,28 +25,28 @@ export const StatsCards: React.FC<StatsCardsProps> = ({ orders, currentUser }) =
 
       return [
         {
-          label: 'Всього замовлень',
+          label: tr('Всього замовлень', 'Total Orders'),
           value: totalOrders,
           icon: ClipboardList,
           color: 'text-blue-400',
           bg: 'bg-blue-500/10'
         },
         {
-          label: 'На діагностику',
+          label: tr('На діагностику', 'For Diagnostics'),
           value: inDiag,
           icon: Search,
           color: 'text-amber-400',
           bg: 'bg-amber-500/10'
         },
         {
-          label: 'В процесі ремонту',
+          label: tr('В процесі ремонту', 'In Repair'),
           value: inRepair,
           icon: Wrench,
           color: 'text-cyan-400',
           bg: 'bg-cyan-500/10'
         },
         {
-          label: 'Відремонтовано',
+          label: tr('Відремонтовано', 'Repaired'),
           value: done,
           icon: PackageCheck,
           color: 'text-emerald-400',
@@ -56,29 +60,29 @@ export const StatsCards: React.FC<StatsCardsProps> = ({ orders, currentUser }) =
 
       return [
         {
-          label: 'Всього замовлень',
+          label: tr('Всього замовлень', 'Total Orders'),
           value: totalOrders,
           icon: ClipboardList,
           color: 'text-blue-400',
           bg: 'bg-blue-500/10'
         },
         {
-          label: 'Потребують узгодження',
+          label: tr('Потребують узгодження', 'Pending Approval'),
           value: pendingApproval,
           icon: Clock,
           color: 'text-amber-400',
           bg: 'bg-amber-500/10'
         },
         {
-          label: 'Очікують видачі клієнту',
+          label: tr('Очікують видачі клієнту', 'Ready for Pickup'),
           value: ready,
           icon: CheckCircle2,
           color: 'text-emerald-400',
           bg: 'bg-emerald-500/10'
         },
         {
-          label: 'Каса сервісу',
-          value: `${totalRevenue.toLocaleString('uk-UA')} ₴`,
+          label: tr('Каса сервісу', 'Service Revenue'),
+          value: `${totalRevenue.toLocaleString(locale)} ₴`,
           icon: DollarSign,
           color: 'text-emerald-300',
           bg: 'bg-emerald-500/10'
@@ -88,29 +92,29 @@ export const StatsCards: React.FC<StatsCardsProps> = ({ orders, currentUser }) =
 
     return [
       {
-        label: 'Всього замовлень',
+        label: tr('Всього замовлень', 'Total Orders'),
         value: totalOrders,
         icon: ClipboardList,
         color: 'text-blue-400',
         bg: 'bg-blue-500/10'
       },
       {
-        label: 'В роботі / Діагностика',
+        label: tr('В роботі / Діагностика', 'In Progress / Diagnostics'),
         value: inProgress,
         icon: Clock,
         color: 'text-amber-400',
         bg: 'bg-amber-500/10'
       },
       {
-        label: 'Готові до видачі',
+        label: tr('Готові до видачі', 'Ready for Pickup'),
         value: ready,
         icon: CheckCircle2,
         color: 'text-emerald-400',
         bg: 'bg-emerald-500/10'
       },
       {
-        label: 'Загальний обіг',
-        value: `${totalRevenue.toLocaleString('uk-UA')} ₴`,
+        label: tr('Загальний обіг', 'Total Revenue'),
+        value: `${totalRevenue.toLocaleString(locale)} ₴`,
         icon: DollarSign,
         color: 'text-slate-300',
         bg: 'bg-slate-800'

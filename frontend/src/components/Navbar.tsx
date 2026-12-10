@@ -2,6 +2,7 @@ import React from 'react';
 import { Wrench, Package, Search, Plus, Laptop, ShieldCheck, UserCheck, LogOut, Users, Shield, ShieldAlert, User, Sun, Moon } from 'lucide-react';
 import type { AuthUser } from '../types';
 import type { ThemeMode } from '../utils/theme';
+import { useLanguage, getRoleLabel } from '../utils/i18n';
 import { Logo } from './Logo';
 
 interface NavbarProps {
@@ -25,33 +26,34 @@ export const Navbar: React.FC<NavbarProps> = ({
   theme = 'dark',
   onToggleTheme,
 }) => {
+  const { lang, toggleLang, tr } = useLanguage();
   const isAdmin = currentUser.role === 'ROLE_ADMIN';
   const isManager = currentUser.role === 'ROLE_MANAGER';
 
   const getRoleBadge = (role: string) => {
     if (role === 'ROLE_ADMIN') {
       return {
-        label: 'Адміністратор',
+        label: getRoleLabel('ROLE_ADMIN', lang),
         icon: ShieldCheck,
         class: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
       };
     }
     if (role === 'ROLE_MANAGER') {
       return {
-        label: 'Менеджер',
+        label: getRoleLabel('ROLE_MANAGER', lang),
         icon: UserCheck,
         class: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
       };
     }
     if (role === 'ROLE_USER') {
       return {
-        label: 'Клієнт',
+        label: getRoleLabel('ROLE_USER', lang),
         icon: User,
         class: 'bg-sky-500/10 text-sky-400 border-sky-500/20'
       };
     }
     return {
-      label: 'Інженер',
+      label: getRoleLabel('ROLE_TECHNICIAN', lang),
       icon: Wrench,
       class: 'bg-amber-500/10 text-amber-400 border-amber-500/20'
     };
@@ -80,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Laptop className="h-3.5 w-3.5" />
-              <span>Замовлення</span>
+              <span>{tr('Замовлення', 'Orders')}</span>
             </button>
 
             <button
@@ -92,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Package className="h-3.5 w-3.5" />
-              <span>Склад</span>
+              <span>{tr('Склад', 'Warehouse')}</span>
             </button>
 
             {(isAdmin || isManager) && (
@@ -105,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>Клієнти</span>
+                <span>{tr('Клієнти', 'Clients')}</span>
               </button>
             )}
 
@@ -119,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <Shield className="h-3.5 w-3.5" />
-                <span>Персонал</span>
+                <span>{tr('Персонал', 'Staff')}</span>
               </button>
             )}
 
@@ -133,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Аудит безпеки</span>
+                <span>{tr('Аудит безпеки', 'Security Audit')}</span>
               </button>
             )}
 
@@ -146,16 +148,27 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Search className="h-3.5 w-3.5" />
-              <span>Трекінг</span>
+              <span>{tr('Трекінг', 'Tracking')}</span>
             </button>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={toggleLang}
+              title={tr('Перемкнути мову на англійську', 'Switch language to Ukrainian')}
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition-colors cursor-pointer text-[11px] font-mono font-semibold flex items-center gap-1 shrink-0"
+            >
+              <span className={lang === 'ua' ? 'text-indigo-400' : 'text-slate-500'}>UA</span>
+              <span className="text-slate-600">/</span>
+              <span className={lang === 'en' ? 'text-indigo-400' : 'text-slate-500'}>EN</span>
+            </button>
+
             {onToggleTheme && (
               <button
                 type="button"
                 onClick={onToggleTheme}
-                title={theme === 'light' ? 'Темна тема' : 'Світла тема'}
+                title={theme === 'light' ? tr('Темна тема', 'Dark theme') : tr('Світла тема', 'Light theme')}
                 className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700/60 transition-colors cursor-pointer"
               >
                 {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5 text-amber-300" />}
@@ -164,7 +177,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={onOpenProfile}
-              title="Профіль безпеки та 2FA"
+              title={`${badge.label} • ${tr('Профіль безпеки та 2FA', 'Security Profile & 2FA')}`}
               className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border font-medium cursor-pointer transition ${badge.class}`}
             >
               <BadgeIcon className="h-3.5 w-3.5 shrink-0" />
@@ -176,17 +189,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-all flex items-center gap-1.5 active:scale-95 whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Прийом техніки</span>
-              <span className="sm:hidden">Прийом</span>
+              <span className="hidden sm:inline">{tr('Прийом техніки', 'New Order')}</span>
+              <span className="sm:hidden">{tr('Прийом', 'New')}</span>
             </button>
 
             <button
               onClick={onLogout}
-              title="Вийти з акаунта"
+              title={tr('Вийти з акаунта', 'Sign out')}
               className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 hover:border-rose-500/30 border border-slate-700/60 transition-colors flex items-center gap-1 text-xs"
             >
               <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden xl:inline">Вийти</span>
+              <span className="hidden xl:inline">{tr('Вийти', 'Logout')}</span>
             </button>
           </div>
         </div>

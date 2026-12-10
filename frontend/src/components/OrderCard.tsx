@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Order, OrderStatus, AuthUser } from '../types';
+import { useLanguage, getStatusLabel, getPriorityLabel } from '../utils/i18n';
 import {
   Laptop,
   Smartphone,
@@ -31,37 +32,43 @@ export const statusConfig: Record<
     badgeClass: string;
     nextStatus?: OrderStatus;
     nextActionLabel?: string;
+    nextActionLabelEn?: string;
   }
 > = {
   NEW: {
     label: 'Новий прийом',
     badgeClass: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
     nextStatus: 'IN_DIAGNOSTICS',
-    nextActionLabel: 'На діагностику'
+    nextActionLabel: 'На діагностику',
+    nextActionLabelEn: 'Start Diagnostics'
   },
   IN_DIAGNOSTICS: {
     label: 'Діагностика',
     badgeClass: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
     nextStatus: 'IN_PROGRESS',
-    nextActionLabel: 'Взяти в ремонт'
+    nextActionLabel: 'Взяти в ремонт',
+    nextActionLabelEn: 'Start Repair'
   },
   PENDING_APPROVAL: {
     label: 'Узгодження',
     badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
     nextStatus: 'IN_PROGRESS',
-    nextActionLabel: 'Погоджено'
+    nextActionLabel: 'Погоджено',
+    nextActionLabelEn: 'Approved'
   },
   IN_PROGRESS: {
     label: 'В роботі',
     badgeClass: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
     nextStatus: 'READY_FOR_PICKUP',
-    nextActionLabel: 'Готово до видачі'
+    nextActionLabel: 'Готово до видачі',
+    nextActionLabelEn: 'Ready for Pickup'
   },
   READY_FOR_PICKUP: {
     label: 'Готово до видачі',
     badgeClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
     nextStatus: 'COMPLETED',
-    nextActionLabel: 'Видати клієнту'
+    nextActionLabel: 'Видати клієнту',
+    nextActionLabelEn: 'Hand Over'
   },
   COMPLETED: {
     label: 'Видано',
@@ -80,6 +87,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onOpenDetails,
   onDeleteOrder
 }) => {
+  const { lang, tr } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -88,13 +96,14 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
   const getDeviceIcon = (type: string) => {
     const lower = type.toLowerCase();
-    if (lower.includes('смартфон') || lower.includes('телефон')) return Smartphone;
-    if (lower.includes('планшет')) return Tablet;
+    if (lower.includes('смартфон') || lower.includes('телефон') || lower.includes('phone')) return Smartphone;
+    if (lower.includes('планшет') || lower.includes('tablet')) return Tablet;
     return Laptop;
   };
 
   const DeviceIcon = getDeviceIcon(order.device.deviceType);
   const statusInfo = statusConfig[order.status];
+  const nextActionText = lang === 'en' ? (statusInfo.nextActionLabelEn || statusInfo.nextActionLabel) : statusInfo.nextActionLabel;
   const totalPartsQty = order.parts.reduce((sum, p) => sum + p.quantity, 0);
 
   const canAdvanceStatus = () => {
@@ -132,13 +141,13 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                     : 'bg-slate-800 text-slate-400'
                 }`}
               >
-                {order.priority === 'URGENT' ? 'Терміново' : order.priority === 'HIGH' ? 'Високий' : 'Звичайний'}
+                {getPriorityLabel(order.priority, lang)}
               </span>
             </div>
 
             <button
               onClick={handleCopyTrack}
-              title="Скопіювати трек-код"
+              title={tr('Скопіювати трек-код', 'Copy tracking code')}
               className="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-blue-400 font-mono transition-colors group/track"
             >
               <span>{order.trackingCode}</span>
@@ -151,7 +160,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           </div>
 
           <span className={`text-xs font-medium px-2.5 py-1 rounded-md border shrink-0 ${statusInfo.badgeClass}`}>
-            {statusInfo.label}
+            {getStatusLabel(order.status, lang)}
           </span>
         </div>
 
@@ -171,12 +180,12 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 
         <div className="bg-slate-900/60 rounded-lg p-2.5 border border-slate-800/80 mb-2.5">
           <span className="text-[10px] text-slate-500 font-medium uppercase block mb-1">
-            Заявлена несправність
+            {tr('Заявлена несправність', 'Reported Defect')}
           </span>
           <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">{order.defectDescription}</p>
           {order.diagnosticsNotes && (
             <p className="text-[11px] text-amber-300/80 mt-1 border-t border-slate-800/80 pt-1 italic line-clamp-1">
-              Діагностика: {order.diagnosticsNotes}
+              {tr('Діагностика', 'Diagnostics')}: {order.diagnosticsNotes}
             </p>
           )}
         </div>
@@ -190,7 +199,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             }`}
           >
             <Package className="h-3 w-3" />
-            <span>Запчастин: {totalPartsQty} шт.</span>
+            <span>{tr('Запчастин', 'Parts')}: {totalPartsQty} {tr('шт.', 'pcs')}</span>
           </span>
 
           <span
@@ -201,7 +210,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             }`}
           >
             <Wrench className="h-3 w-3" />
-            <span>Робіт: {order.services.length}</span>
+            <span>{tr('Робіт', 'Services')}: {order.services.length}</span>
           </span>
         </div>
 
@@ -222,7 +231,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         onClick={e => e.stopPropagation()}
       >
         <div>
-          <span className="text-[10px] text-slate-500 block uppercase font-medium">До сплати</span>
+          <span className="text-[10px] text-slate-500 block uppercase font-medium">{tr('До сплати', 'Total Due')}</span>
           <span className="text-base font-bold text-white font-mono">{order.totalCost} ₴</span>
         </div>
 
@@ -231,10 +240,10 @@ export const OrderCard: React.FC<OrderCardProps> = ({
             type="button"
             onClick={() => onOpenDetails(order)}
             className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-1"
-            title="Відкрити картку ремонту, списати запчастини та послуги"
+            title={tr('Відкрити картку ремонту, списати запчастини та послуги', 'Open repair card, assign parts and services')}
           >
             <Wrench className="h-3 w-3 text-indigo-400" />
-            <span>Ремонт</span>
+            <span>{tr('Ремонт', 'Repair')}</span>
           </button>
 
           {canAdvanceStatus() && statusInfo.nextStatus && (
@@ -242,7 +251,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
               onClick={() => onStatusChange(order.id, statusInfo.nextStatus!)}
               className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all flex items-center gap-1 active:scale-95"
             >
-              <span>{statusInfo.nextActionLabel}</span>
+              <span>{nextActionText}</span>
               <ArrowRight className="h-3 w-3" />
             </button>
           )}
@@ -250,7 +259,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           <div className="relative">
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              title="Додаткові дії"
+              title={tr('Додаткові дії', 'More actions')}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors border border-slate-800"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -269,17 +278,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                   className="w-full px-3 py-1.5 text-left text-slate-200 hover:bg-slate-800 flex items-center gap-2"
                 >
                   <Package className="h-3.5 w-3.5 text-blue-400" />
-                  <span>Запчастини та кошторис</span>
+                  <span>{tr('Запчастини та кошторис', 'Parts & Estimate')}</span>
                 </button>
                 <button
                   onClick={() => {
-                    alert(`Друк квитанції для ${order.orderNumber}`);
+                    alert(tr(`Друк квитанції для ${order.orderNumber}`, `Printing receipt for ${order.orderNumber}`));
                     setMenuOpen(false);
                   }}
                   className="w-full px-3 py-1.5 text-left text-slate-300 hover:bg-slate-800 flex items-center gap-2"
                 >
                   <Printer className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Друк квитанції</span>
+                  <span>{tr('Друк квитанції', 'Print Receipt')}</span>
                 </button>
                 <button
                   onClick={() => {
@@ -289,7 +298,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                   className="w-full px-3 py-1.5 text-left text-slate-300 hover:bg-slate-800 flex items-center gap-2"
                 >
                   <Copy className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Скопіювати трек-код</span>
+                  <span>{tr('Скопіювати трек-код', 'Copy Tracking Code')}</span>
                 </button>
 
                 {isAdmin && onDeleteOrder && (
@@ -301,7 +310,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                     className="w-full px-3 py-1.5 text-left text-rose-400 hover:bg-rose-950/40 flex items-center gap-2 border-t border-slate-800 mt-1"
                   >
                     <Trash2 className="h-3.5 w-3.5 text-rose-400" />
-                    <span>Видалити замовлення</span>
+                    <span>{tr('Видалити замовлення', 'Delete Order')}</span>
                   </button>
                 )}
               </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { CreateOrderPayload, AuthUser } from '../types';
+import { useLanguage } from '../utils/i18n';
 import { X, Check, AlertCircle } from 'lucide-react';
 
 interface OrderCreateModalProps {
@@ -17,6 +18,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
   isStaff = false,
   currentUser = null
 }) => {
+  const { tr } = useLanguage();
   const [formData, setFormData] = useState<CreateOrderPayload>({
     clientName: '',
     clientPhone: '+380',
@@ -49,19 +51,19 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.clientName.trim()) {
-      setError("Вкажіть ПІБ клієнта");
+      setError(tr('Вкажіть ПІБ клієнта', 'Please enter client full name'));
       return;
     }
     if (formData.clientPhone.trim().length < 10) {
-      setError("Вкажіть коректний номер телефону (+380...)");
+      setError(tr('Вкажіть коректний номер телефону (+380...)', 'Please enter a valid phone number (+380...)'));
       return;
     }
     if (!formData.brand.trim() || !formData.model.trim()) {
-      setError("Вкажіть бренд та модель техніки");
+      setError(tr('Вкажіть бренд та модель техніки', 'Please specify device brand and model'));
       return;
     }
     if (!formData.defectDescription.trim()) {
-      setError("Опишіть заявлену несправність");
+      setError(tr('Опишіть заявлену несправність', 'Please describe the reported defect'));
       return;
     }
 
@@ -71,7 +73,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
       await onSubmit(formData);
       onClose();
     } catch (err: any) {
-      setError(err.message || "Помилка при створенні замовлення");
+      setError(err.message || tr('Помилка при створенні замовлення', 'Failed to create order'));
     } finally {
       setLoading(false);
     }
@@ -83,12 +85,14 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#0B0F19]/60">
           <div>
             <h3 className="text-base font-bold text-white">
-              {isStaff ? 'Оформлення квитанції прийому техніки' : 'Запис на ремонт техніки'}
+              {isStaff
+                ? tr('Оформлення квитанції прийому техніки', 'Device Intake Receipt')
+                : tr('Запис на ремонт техніки', 'Book a Device Repair')}
             </h3>
             <p className="text-xs text-slate-400">
               {isStaff 
-                ? 'Реєстрація клієнта та обладнання в базі сервісного центру' 
-                : 'Заповніть форму, і наш менеджер зв\'яжеться з вами протягом 15 хвилин'}
+                ? tr('Реєстрація клієнта та обладнання в базі сервісного центру', 'Register client and equipment in the service center database') 
+                : tr("Заповніть форму, і наш менеджер зв'яжеться з вами протягом 15 хвилин", 'Fill out the form and our manager will contact you within 15 minutes')}
             </p>
           </div>
           <button
@@ -109,13 +113,13 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              1. Контактні дані
+              {tr('1. Контактні дані', '1. Contact Details')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <input
                   type="text"
-                  placeholder="Ваше ПІБ або назва компанії *"
+                  placeholder={tr('Ваше ПІБ або назва компанії *', 'Full name or company name *')}
                   value={formData.clientName}
                   onChange={(e) => setFormData({ ...formData, clientName: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -124,7 +128,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               <div>
                 <input
                   type="tel"
-                  placeholder="Номер телефону (+380...) *"
+                  placeholder={tr('Номер телефону (+380...) *', 'Phone number (+380...) *')}
                   value={formData.clientPhone}
                   onChange={(e) => setFormData({ ...formData, clientPhone: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500 font-mono"
@@ -134,7 +138,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
             <div className="mt-2">
               <input
                 type="email"
-                placeholder="Електронна пошта (опціонально для квитанцій)"
+                placeholder={tr('Електронна пошта (опціонально для квитанцій)', 'Email address (optional for receipts)')}
                 value={formData.clientEmail || ''}
                 onChange={(e) => setFormData({ ...formData, clientEmail: e.target.value })}
                 className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -144,7 +148,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              2. Інформація про техніку
+              {tr('2. Інформація про техніку', '2. Device Information')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -153,19 +157,19 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
                   onChange={(e) => setFormData({ ...formData, deviceType: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500"
                 >
-                  <option value="Ноутбук">Ноутбук</option>
-                  <option value="Смартфон">Смартфон</option>
-                  <option value="Планшет">Планшет</option>
-                  <option value="ПК">Системний блок / ПК</option>
-                  <option value="Монітор">Монітор</option>
-                  <option value="Навушники">Навушники / Акустика</option>
-                  <option value="Інше">Інша техніка</option>
+                  <option value="Ноутбук">{tr('Ноутбук', 'Laptop')}</option>
+                  <option value="Смартфон">{tr('Смартфон', 'Smartphone')}</option>
+                  <option value="Планшет">{tr('Планшет', 'Tablet')}</option>
+                  <option value="ПК">{tr('Системний блок / ПК', 'Desktop / PC')}</option>
+                  <option value="Монітор">{tr('Монітор', 'Monitor')}</option>
+                  <option value="Навушники">{tr('Навушники / Акустика', 'Headphones / Audio')}</option>
+                  <option value="Інше">{tr('Інша техніка', 'Other Device')}</option>
                 </select>
               </div>
               <div>
                 <input
                   type="text"
-                  placeholder="Бренд (Apple, Asus, Lenovo...) *"
+                  placeholder={tr('Бренд (Apple, Asus, Lenovo...) *', 'Brand (Apple, Asus, Lenovo...) *')}
                   value={formData.brand}
                   onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -174,7 +178,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               <div>
                 <input
                   type="text"
-                  placeholder="Модель (напр. iPhone 13 Pro) *"
+                  placeholder={tr('Модель (напр. iPhone 13 Pro) *', 'Model (e.g. iPhone 13 Pro) *')}
                   value={formData.model}
                   onChange={(e) => setFormData({ ...formData, model: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -185,14 +189,14 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
               <input
                 type="text"
-                placeholder="Серійний номер (S/N) або IMEI"
+                placeholder={tr('Серійний номер (S/N) або IMEI', 'Serial number (S/N) or IMEI')}
                 value={formData.serialNumberOrImei || ''}
                 onChange={(e) => setFormData({ ...formData, serialNumberOrImei: e.target.value })}
                 className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500 font-mono"
               />
               <input
                 type="text"
-                placeholder="Зовнішній стан (подряпини, комплектація)"
+                placeholder={tr('Зовнішній стан (подряпини, комплектація)', 'Physical condition (scratches, accessories)')}
                 value={formData.appearanceNotes || ''}
                 onChange={(e) => setFormData({ ...formData, appearanceNotes: e.target.value })}
                 className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -202,11 +206,14 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-              3. Опис проблеми та пріоритет
+              {tr('3. Опис проблеми та пріоритет', '3. Issue Description & Priority')}
             </label>
             <textarea
               rows={3}
-              placeholder="Детально опишіть ознаки несправності (не вмикається, розбитий екран, шумить кулер, потрапила вода)... *"
+              placeholder={tr(
+                'Детально опишіть ознаки несправності (не вмикається, розбитий екран, шумить кулер, потрапила вода)... *',
+                "Describe the issue in detail (won't turn on, cracked screen, noisy fan, liquid damage)... *"
+              )}
               value={formData.defectDescription}
               onChange={(e) => setFormData({ ...formData, defectDescription: e.target.value })}
               className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500 leading-relaxed"
@@ -216,23 +223,23 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Терміновість виконання
+                {tr('Терміновість виконання', 'Priority / Urgency')}
               </label>
               <select
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })}
                 className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500"
               >
-                <option value="LOW">Звичайна черга</option>
-                <option value="MEDIUM">Стандартний ремонт (1-3 дні)</option>
-                <option value="HIGH">Високий пріоритет (до 24 год)</option>
-                <option value="URGENT">Терміново (день у день)</option>
+                <option value="LOW">{tr('Звичайна черга', 'Standard queue (Low)')}</option>
+                <option value="MEDIUM">{tr('Стандартний ремонт (1-3 дні)', 'Standard repair (1–3 days)')}</option>
+                <option value="HIGH">{tr('Високий пріоритет (до 24 год)', 'High priority (within 24h)')}</option>
+                <option value="URGENT">{tr('Терміново (день у день)', 'Urgent (same day)')}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Орієнтовний бюджет (₴)
+                {tr('Орієнтовний бюджет (₴)', 'Estimated Budget (₴)')}
               </label>
               <input
                 type="number"
@@ -251,7 +258,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
             >
-              Скасувати
+              {tr('Скасувати', 'Cancel')}
             </button>
             <button
               type="submit"
@@ -259,11 +266,11 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 active:scale-95"
             >
               {loading ? (
-                <span>Відправка даних...</span>
+                <span>{tr('Відправка даних...', 'Submitting...')}</span>
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  <span>{isStaff ? 'Оформити квитанцію' : 'Надіслати заявку на ремонт'}</span>
+                  <span>{isStaff ? tr('Оформити квитанцію', 'Create Receipt') : tr('Надіслати заявку на ремонт', 'Submit Repair Request')}</span>
                 </>
               )}
             </button>

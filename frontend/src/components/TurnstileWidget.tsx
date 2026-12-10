@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ShieldCheck, RefreshCw, AlertCircle, Keyboard } from 'lucide-react';
 import type { CaptchaData } from '../types';
 import { subscribeTheme } from '../utils/theme';
+import { useLanguage } from '../utils/i18n';
 
 declare global {
   interface Window {
@@ -54,6 +55,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
   onFallbackAnswerChange,
   onReloadFallback
 }) => {
+  const { lang, tr } = useLanguage();
   const [appTheme, setAppTheme] = useState<'dark' | 'light'>(() =>
     typeof document !== 'undefined' && document.documentElement.classList.contains('light') ? 'light' : 'dark'
   );
@@ -119,7 +121,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
           sitekey: siteKey,
           theme: resolvedTheme,
           size: widgetSize,
-          language: 'uk',
+          language: lang === 'en' ? 'en' : 'uk',
           retry: 'auto',
           'retry-interval': 2000,
           'refresh-expired': 'auto',
@@ -217,7 +219,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, resolvedTheme, resetKey, internalRetry, showManualFallback]);
+  }, [siteKey, resolvedTheme, lang, resetKey, internalRetry, showManualFallback]);
 
   const handleSimulatePass = () => {
     const dummyToken = '3x00000000000000000000FF';
@@ -254,10 +256,10 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
       <div className="flex items-center justify-between w-full mb-1.5 px-1 gap-2">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
           <ShieldCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-          <span>{showSvgFallbackUI ? 'Захист від ботів (код)' : 'Cloudflare Turnstile'}</span>
+          <span>{showSvgFallbackUI ? tr('Захист від ботів (код)', 'Bot protection (code)') : 'Cloudflare Turnstile'}</span>
         </div>
         {isVerified ? (
-          <span className="text-[10px] text-emerald-400 font-mono">✓ Підтверджено</span>
+          <span className="text-[10px] text-emerald-400 font-mono">{tr('✓ Підтверджено', '✓ Verified')}</span>
         ) : showSvgFallbackUI ? (
           <button
             type="button"
@@ -268,7 +270,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             <span>Turnstile</span>
           </button>
         ) : isVerifying ? (
-          <span className="text-[10px] text-cyan-400 font-mono animate-pulse">Перевірка...</span>
+          <span className="text-[10px] text-cyan-400 font-mono animate-pulse">{tr('Перевірка...', 'Verifying...')}</span>
         ) : (
           <span className="text-[10px] text-slate-500 font-mono">Smart Verification</span>
         )}
@@ -289,7 +291,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             className="inline-flex items-center gap-1 text-cyan-400 hover:text-cyan-300 transition"
           >
             <RefreshCw className="w-3 h-3" />
-            <span>Оновити віджет</span>
+            <span>{tr('Оновити віджет', 'Refresh widget')}</span>
           </button>
           <button
             type="button"
@@ -297,7 +299,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             className="inline-flex items-center gap-1 text-slate-300 hover:text-white underline transition"
           >
             <Keyboard className="w-3 h-3" />
-            <span>Ввести код вручну</span>
+            <span>{tr('Ввести код вручну', 'Enter code manually')}</span>
           </button>
         </div>
       )}
@@ -307,7 +309,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
           <div className="inline-flex items-center gap-1.5 text-amber-400 text-[11px]">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>
-              Не вдалося пройти перевірку Cloudflare{errorCode ? ` (${errorCode})` : ''}
+              {tr('Не вдалося пройти перевірку Cloudflare', 'Cloudflare verification failed')}{errorCode ? ` (${errorCode})` : ''}
             </span>
           </div>
           <div className="flex items-center justify-center gap-2">
@@ -317,7 +319,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
               className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition inline-flex items-center gap-1"
             >
               <RefreshCw className="w-3 h-3" />
-              <span>Спробувати ще раз</span>
+              <span>{tr('Спробувати ще раз', 'Try again')}</span>
             </button>
             {isTestKey && (
               <button
@@ -326,7 +328,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
                 className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/30 transition inline-flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" />
-                <span>Тестовий токен</span>
+                <span>{tr('Тестовий токен', 'Test token')}</span>
               </button>
             )}
           </div>
@@ -339,7 +341,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
             <div className="flex items-center gap-1.5 text-[11px] text-amber-300/90 px-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span>
-                Віджет Cloudflare недоступний{errorCode ? ` (${errorCode})` : ''} — введіть код із картинки:
+                {tr('Віджет Cloudflare недоступний', 'Cloudflare widget unavailable')}{errorCode ? ` (${errorCode})` : ''}{tr(' — введіть код із картинки:', ' — enter the code from the image:')}
               </span>
             </div>
           )}
@@ -352,7 +354,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
               type="button"
               onClick={() => onReloadFallback?.()}
               className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition shrink-0"
-              title="Оновити код"
+              title={tr('Оновити код', 'Refresh code')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -360,7 +362,7 @@ export const TurnstileWidget: React.FC<TurnstileWidgetProps> = ({
               type="text"
               value={fallbackAnswer}
               onChange={(e) => onFallbackAnswerChange(e.target.value.toUpperCase())}
-              placeholder="КОД"
+              placeholder={tr('КОД', 'CODE')}
               maxLength={8}
               autoComplete="off"
               autoCapitalize="characters"

@@ -3,6 +3,7 @@ import { X, Lock, AlertCircle, ArrowRight, Eye, EyeOff, ShieldAlert } from 'luci
 import { api } from '../services/api';
 import type { AuthUser, CaptchaData } from '../types';
 import { TurnstileWidget } from './TurnstileWidget';
+import { useLanguage } from '../utils/i18n';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   onOpenRegister,
   onOpenSupport
 }) => {
+  const { tr } = useLanguage();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -58,11 +60,11 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!username.trim() || !password) {
-      setError('Введіть логін або email та пароль');
+      setError(tr('Введіть логін або email та пароль', 'Enter username or email and password'));
       return;
     }
     if (!turnstileToken && (!captchaData || !captchaAnswer.trim())) {
-      setError('Будь ласка, підтвердіть перевірку Cloudflare Turnstile');
+      setError(tr('Будь ласка, підтвердіть перевірку Cloudflare Turnstile', 'Please complete the Cloudflare Turnstile verification'));
       return;
     }
     setLoading(true);
@@ -84,7 +86,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       onSuccess(user);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Помилка автентифікації');
+      setError(err.message || tr('Помилка автентифікації', 'Authentication error'));
       setTurnstileToken(null);
       setTurnstileResetKey((k) => k + 1);
       loadCaptcha();
@@ -101,12 +103,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       const url = await api.getGoogleAuthUrl();
       window.location.href = url;
     } catch (err: any) {
-      setError(err.message || 'Не вдалося відкрити сторінку входу Google');
+      setError(err.message || tr('Не вдалося відкрити сторінку входу Google', 'Failed to open Google sign-in page'));
       setGoogleLoading(false);
     }
   };
 
-  const isLockedError = Boolean(error && (error.includes('заблоковано') || error.includes('обмежено')));
+  const isLockedError = Boolean(error && (error.includes('заблоковано') || error.includes('обмежено') || error.toLowerCase().includes('locked') || error.toLowerCase().includes('restricted')));
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
@@ -117,8 +119,8 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <Lock className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white">Вхід до облікового запису</h3>
-              <p className="text-[11px] text-slate-400">Захищена автентифікація сервісного центру FixPoint</p>
+              <h3 className="text-sm font-bold text-white">{tr('Вхід до облікового запису', 'Sign in to your account')}</h3>
+              <p className="text-[11px] text-slate-400">{tr('Захищена автентифікація сервісного центру FixPoint', 'Secure authentication for FixPoint Service Center')}</p>
             </div>
           </div>
           <button
@@ -147,7 +149,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   className="w-full mt-1 py-1.5 px-3 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 font-semibold flex items-center justify-center gap-1.5 transition"
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
-                  <span>Повідомити у службу безпеки / Розблокувати</span>
+                  <span>{tr('Повідомити у службу безпеки / Розблокувати', 'Report to Security / Unlock Account')}</span>
                 </button>
               )}
             </div>
@@ -165,7 +167,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
             </svg>
-            <span>{googleLoading ? 'Перехід до Google...' : 'Увійти через Google'}</span>
+            <span>{googleLoading ? tr('Перехід до Google...', 'Redirecting to Google...') : tr('Увійти через Google', 'Sign in with Google')}</span>
           </button>
 
           <div className="relative my-1">
@@ -173,13 +175,13 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               <div className="w-full border-t border-slate-800" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-[#111827] px-2.5 text-slate-500 text-[11px]">або за логіном / поштою</span>
+              <span className="bg-[#111827] px-2.5 text-slate-500 text-[11px]">{tr('або за логіном / поштою', 'or with username / email')}</span>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
-              Логін або Email
+              {tr('Логін або Email', 'Username or Email')}
             </label>
             <input
               type="text"
@@ -190,7 +192,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 setUsername(e.target.value);
                 setError(null);
               }}
-              placeholder="Введіть ваш логін або email"
+              placeholder={tr('Введіть ваш логін або email', 'Enter your username or email')}
               className="w-full px-3.5 py-2.5 bg-[#0B0F19] border border-slate-800 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
             />
           </div>
@@ -198,7 +200,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="block text-xs font-medium text-slate-300">
-                Пароль
+                {tr('Пароль', 'Password')}
               </label>
               <button
                 type="button"
@@ -208,7 +210,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 }}
                 className="text-[11px] text-indigo-400 hover:text-indigo-300 transition"
               >
-                Забули пароль?
+                {tr('Забули пароль?', 'Forgot password?')}
               </button>
             </div>
             <div className="relative">
@@ -221,7 +223,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                   setPassword(e.target.value);
                   setError(null);
                 }}
-                placeholder="Введіть пароль"
+                placeholder={tr('Введіть пароль', 'Enter password')}
                 className="w-full pl-3.5 pr-10 py-2.5 bg-[#0B0F19] border border-slate-800 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
               />
               <button
@@ -255,7 +257,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
             disabled={loading || googleLoading}
             className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white shadow-lg transition-all flex items-center justify-center gap-2 active:scale-95 disabled:opacity-50"
           >
-            <span>{loading ? 'Перевірка даних...' : 'Увійти'}</span>
+            <span>{loading ? tr('Перевірка даних...', 'Verifying credentials...') : tr('Увійти', 'Sign In')}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
@@ -268,7 +270,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               }}
               className="text-indigo-400 hover:text-indigo-300 font-semibold transition"
             >
-              Створити акаунт
+              {tr('Створити акаунт', 'Create account')}
             </button>
             <button
               type="button"
@@ -279,7 +281,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
               }}
               className="text-slate-400 hover:text-slate-200 transition"
             >
-              Служба підтримки
+              {tr('Служба підтримки', 'Support')}
             </button>
           </div>
         </form>

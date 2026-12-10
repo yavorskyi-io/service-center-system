@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { SparePart, AuthUser, Order } from '../types';
 import { api } from '../services/api';
+import { useLanguage } from '../utils/i18n';
 import {
   Package,
   AlertTriangle,
@@ -35,11 +36,27 @@ const CATEGORIES = [
 ];
 
 export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, orders = [], onNotify }) => {
+  const { lang, tr } = useLanguage();
   const [parts, setParts] = useState<SparePart[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Всі');
   const [onlyLowStock, setOnlyLowStock] = useState(false);
+
+  const getCategoryLabel = (cat: string) => {
+    const map: Record<string, [string, string]> = {
+      'Всі': ['Всі', 'All'],
+      'Дисплеї': ['Дисплеї', 'Displays'],
+      'Акумулятори': ['Акумулятори', 'Batteries'],
+      "Шлейфи та роз'єми": ["Шлейфи та роз'єми", 'Cables & Connectors'],
+      'Витратні матеріали': ['Витратні матеріали', 'Consumables'],
+      'Мікросхеми': ['Мікросхеми', 'Microchips / ICs'],
+      'Корпусні деталі': ['Корпусні деталі', 'Chassis & Housing'],
+      'Материнські плати': ['Материнські плати', 'Motherboards']
+    };
+    const pair = map[cat];
+    return pair ? tr(pair[0], pair[1]) : cat;
+  };
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingPart, setEditingPart] = useState<SparePart | null>(null);
@@ -108,12 +125,13 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
         !q ||
         p.name.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q);
+        p.category.toLowerCase().includes(q) ||
+        getCategoryLabel(p.category).toLowerCase().includes(q);
       const matchesCategory = selectedCategory === 'Всі' || p.category === selectedCategory;
       const matchesLowStock = !onlyLowStock || p.stockQuantity <= p.minStockLimit;
       return matchesSearch && matchesCategory && matchesLowStock;
     });
-  }, [parts, filter, selectedCategory, onlyLowStock]);
+  }, [parts, filter, selectedCategory, onlyLowStock, lang]);
 
   const openCreateModal = () => {
     setErrorMsg(null);
@@ -160,16 +178,21 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
           retailPrice: formData.retailPrice
         });
         setParts(prev => prev.map(p => (p.id === updated.id ? updated : p)));
-        onNotify?.(`Картку деталі ${updated.sku} оновлено`);
+        onNotify?.(tr(`Картку деталі ${updated.sku} оновлено`, `Part ${updated.sku} updated`));
       } else {
         const created = await api.createSparePart(formData);
         setParts(prev => [created, ...prev]);
-        onNotify?.(`Оприбутковано нову деталь ${created.sku} (${created.stockQuantity} шт.)`);
+        onNotify?.(
+          tr(
+            `Оприбутковано нову деталь ${created.sku} (${created.stockQuantity} шт.)`,
+            `Added new part ${created.sku} (${created.stockQuantity} pcs.)`
+          )
+        );
       }
       setIsAddModalOpen(false);
       setEditingPart(null);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Не вдалося зберегти деталь');
+      setErrorMsg(err?.message || tr('Не вдалося зберегти деталь', 'Failed to save part'));
     } finally {
       setSubmitting(false);
     }
@@ -185,12 +208,18 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
       setParts(prev => prev.map(p => (p.id === updated.id ? updated : p)));
       onNotify?.(
         restockDelta > 0
-          ? `На склад прийнято +${restockDelta} шт. "${updated.name}" (залишок: ${updated.stockQuantity} шт.)`
-          : `Скориговано залишок "${updated.name}" на ${restockDelta} шт. (залишок: ${updated.stockQuantity} шт.)`
+          ? tr(
+              `На склад прийнято +${restockDelta} шт. "${updated.name}" (залишок: ${updated.stockQuantity} шт.)`,
+              `Received +${restockDelta} pcs. of "${updated.name}" (stock: ${updated.stockQuantity} pcs.)`
+            )
+          : tr(
+              `Скориговано залишок "${updated.name}" на ${restockDelta} шт. (залишок: ${updated.stockQuantity} шт.)`,
+              `Adjusted stock of "${updated.name}" by ${restockDelta} pcs. (stock: ${updated.stockQuantity} pcs.)`
+            )
       );
       setRestockingPart(null);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Помилка оновлення залишку');
+      setErrorMsg(err?.message || tr('Помилка оновлення залишку', 'Failed to update stock'));
     } finally {
       setSubmitting(false);
     }
@@ -198,21 +227,38 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
   const handleDeletePart = async (part: SparePart) => {
     if (!isAdmin) return;
-    if (!window.confirm(`Видалити позицію "${part.name}" (${part.sku}) зі складу?`)) return;
+    if (
+      !window.confirm(
+        tr(
+          `Видалити позицію "${part.name}" (${part.sku}) зі складу?`,
+          `Delete item "${part.name}" (${part.sku}) from warehouse?`
+        )
+      )
+    )
+      return;
     try {
       await api.deleteSparePart(part.id);
       setParts(prev => prev.filter(p => p.id !== part.id));
-      onNotify?.(`Позицію ${part.sku} видалено зі складу`);
+      onNotify?.(tr(`Позицію ${part.sku} видалено зі складу`, `Item ${part.sku} removed from warehouse`));
     } catch (err: any) {
-      alert(err?.message || 'Не вдалося видалити позицію зі складу');
+      alert(err?.message || tr('Не вдалося видалити позицію зі складу', 'Failed to delete item from warehouse'));
     }
   };
 
   const subtitle = canManageWarehouse
-    ? 'Оприбуткування нових запчастин, прийом партій поставок та контроль списань у ремонти'
+    ? tr(
+        'Оприбуткування нових запчастин, прийом партій поставок та контроль списань у ремонти',
+        'Add new spare parts, receive supply batches, and track repair usage'
+      )
     : isTechnician
-    ? 'Перевірка фактичної наявності комплектуючих для списання в активні замовлення'
-    : 'Каталог наявних запчастин та роздрібних цін сервісного центру';
+    ? tr(
+        'Перевірка фактичної наявності комплектуючих для списання в активні замовлення',
+        'Check actual parts availability for active repair orders'
+      )
+    : tr(
+        'Каталог наявних запчастин та роздрібних цін сервісного центру',
+        'Catalog of available spare parts and retail prices'
+      );
 
   return (
     <div className="max-w-7xl mx-auto py-2 space-y-5">
@@ -220,7 +266,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Package className="h-5 w-5 text-blue-400" />
-            Склад запчастин та комплектуючих
+            {tr('Склад запчастин та комплектуючих', 'Spare Parts Warehouse')}
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
         </div>
@@ -228,7 +274,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
         <div className="flex items-center gap-2">
           <button
             onClick={loadParts}
-            title="Оновити залишки зі складу"
+            title={tr('Оновити залишки зі складу', 'Refresh warehouse stock')}
             className="p-2 rounded-lg bg-[#111827] border border-slate-800 text-slate-400 hover:text-white transition-colors"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
@@ -240,7 +286,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
               className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-95"
             >
               <Plus className="h-4 w-4" />
-              <span>Додати нову запчастину</span>
+              <span>{tr('Додати нову запчастину', 'Add New Part')}</span>
             </button>
           )}
         </div>
@@ -249,7 +295,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="p-4 rounded-xl border border-slate-800 bg-[#111827] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Позицій (SKU)</p>
+            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{tr('Позицій (SKU)', 'Items (SKU)')}</p>
             <p className="text-xl font-bold text-white mt-1">{stats.totalSku}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-400">
@@ -259,8 +305,8 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
         <div className="p-4 rounded-xl border border-slate-800 bg-[#111827] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Одиниць в наявності</p>
-            <p className="text-xl font-bold text-white mt-1">{stats.totalUnits} шт.</p>
+            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{tr('Одиниць в наявності', 'Units in Stock')}</p>
+            <p className="text-xl font-bold text-white mt-1">{stats.totalUnits} {tr('шт.', 'pcs.')}</p>
           </div>
           <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400">
             <Layers className="h-5 w-5" />
@@ -269,9 +315,9 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
         <div className="p-4 rounded-xl border border-slate-800 bg-[#111827] flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Оцінка складу (роздріб)</p>
+            <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">{tr('Оцінка складу (роздріб)', 'Stock Value (Retail)')}</p>
             <p className="text-xl font-bold text-emerald-400 mt-1 font-mono">
-              {stats.totalRetailValue.toLocaleString('uk-UA')} ₴
+              {stats.totalRetailValue.toLocaleString(lang === 'en' ? 'en-US' : 'uk-UA')} ₴
             </p>
           </div>
           <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
@@ -290,10 +336,10 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
         >
           <div>
             <p className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-              Потребують закупівлі {onlyLowStock ? '(фільтр увімк.)' : ''}
+              {tr('Потребують закупівлі', 'Needs Restock')}{onlyLowStock ? tr(' (фільтр увімк.)', ' (filter on)') : ''}
             </p>
             <p className={`text-xl font-bold mt-1 ${stats.lowStockCount > 0 ? 'text-amber-400' : 'text-white'}`}>
-              {stats.lowStockCount} поз.
+              {stats.lowStockCount} {tr('поз.', 'items')}
             </p>
           </div>
           <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400">
@@ -308,7 +354,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <input
               type="text"
-              placeholder="Пошук за назвою, категорією або артикулом SKU..."
+              placeholder={tr('Пошук за назвою, категорією або артикулом SKU...', 'Search by name, category, or SKU...')}
               value={filter}
               onChange={e => setFilter(e.target.value)}
               className="w-full pl-9 pr-8 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
@@ -328,7 +374,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
               onClick={() => setOnlyLowStock(false)}
               className="text-xs text-amber-400 hover:underline self-start sm:self-auto"
             >
-              Показати всі позиції складу
+              {tr('Показати всі позиції складу', 'Show all warehouse items')}
             </button>
           )}
         </div>
@@ -346,7 +392,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                     : 'bg-[#0B0F19] text-slate-400 border border-slate-800 hover:text-white'
                 }`}
               >
-                {cat}
+                {getCategoryLabel(cat)}
               </button>
             );
           })}
@@ -358,28 +404,28 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900/90 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-4">Артикул (SKU)</th>
-                <th className="py-3 px-4">Найменування запчастини</th>
-                <th className="py-3 px-4">Категорія</th>
-                <th className="py-3 px-4 text-center">На складі</th>
-                <th className="py-3 px-4 text-center">У ремонтах</th>
-                {canManageWarehouse && <th className="py-3 px-4 text-right">Закупівля</th>}
-                <th className="py-3 px-4 text-right">Роздріб</th>
-                <th className="py-3 px-4 text-center">Статус</th>
-                {canManageWarehouse && <th className="py-3 px-4 text-right">Управління</th>}
+                <th className="py-3 px-4">{tr('Артикул (SKU)', 'SKU')}</th>
+                <th className="py-3 px-4">{tr('Найменування запчастини', 'Part Name')}</th>
+                <th className="py-3 px-4">{tr('Категорія', 'Category')}</th>
+                <th className="py-3 px-4 text-center">{tr('На складі', 'In Stock')}</th>
+                <th className="py-3 px-4 text-center">{tr('У ремонтах', 'In Repairs')}</th>
+                {canManageWarehouse && <th className="py-3 px-4 text-right">{tr('Закупівля', 'Purchase')}</th>}
+                <th className="py-3 px-4 text-right">{tr('Роздріб', 'Retail')}</th>
+                <th className="py-3 px-4 text-center">{tr('Статус', 'Status')}</th>
+                {canManageWarehouse && <th className="py-3 px-4 text-right">{tr('Управління', 'Actions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {loading ? (
                 <tr>
                   <td colSpan={canManageWarehouse ? 9 : 7} className="text-center py-10 text-slate-500">
-                    Завантаження номенклатури складу...
+                    {tr('Завантаження номенклатури складу...', 'Loading warehouse inventory...')}
                   </td>
                 </tr>
               ) : filteredParts.length === 0 ? (
                 <tr>
                   <td colSpan={canManageWarehouse ? 9 : 7} className="text-center py-10 text-slate-500">
-                    Запчастин за вибраними критеріями не знайдено
+                    {tr('Запчастин за вибраними критеріями не знайдено', 'No parts found matching the criteria')}
                   </td>
                 </tr>
               ) : (
@@ -400,16 +446,16 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                       <td className="py-3 px-4 font-medium text-white">{part.name}</td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">
-                          {part.category}
+                          {getCategoryLabel(part.category)}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center font-mono font-bold text-white whitespace-nowrap">
-                        {part.stockQuantity} шт.
+                        {part.stockQuantity} {tr('шт.', 'pcs.')}
                       </td>
                       <td className="py-3 px-4 text-center font-mono whitespace-nowrap">
                         {usedCount > 0 ? (
                           <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 text-[11px]">
-                            {usedCount} шт.
+                            {usedCount} {tr('шт.', 'pcs.')}
                           </span>
                         ) : (
                           <span className="text-slate-600">—</span>
@@ -427,17 +473,17 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                         {isOut ? (
                           <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium">
                             <XCircle className="h-3 w-3" />
-                            <span>Немає (0)</span>
+                            <span>{tr('Немає (0)', 'Out of stock (0)')}</span>
                           </span>
                         ) : isLowStock ? (
                           <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-medium">
                             <AlertTriangle className="h-3 w-3" />
-                            <span>Мало (мін. {part.minStockLimit})</span>
+                            <span>{tr(`Мало (мін. ${part.minStockLimit})`, `Low (min. ${part.minStockLimit})`)}</span>
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
                             <CheckCircle className="h-3 w-3" />
-                            <span>В наявності</span>
+                            <span>{tr('В наявності', 'In Stock')}</span>
                           </span>
                         )}
                       </td>
@@ -450,16 +496,16 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                                 setRestockDelta(5);
                                 setRestockingPart(part);
                               }}
-                              title="Оприбуткувати поставку / змінити кількість"
+                              title={tr('Оприбуткувати поставку / змінити кількість', 'Restock / adjust quantity')}
                               className="px-2.5 py-1 rounded-md bg-emerald-600/15 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-medium text-[11px] inline-flex items-center gap-1 transition-colors"
                             >
                               <ArrowUpCircle className="h-3.5 w-3.5" />
-                              <span>+ Прихід</span>
+                              <span>{tr('+ Прихід', '+ Restock')}</span>
                             </button>
 
                             <button
                               onClick={() => openEditModal(part)}
-                              title="Редагувати ціну та параметри"
+                              title={tr('Редагувати ціну та параметри', 'Edit price and details')}
                               className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
                             >
                               <Pencil className="h-3.5 w-3.5" />
@@ -468,7 +514,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                             {isAdmin && (
                               <button
                                 onClick={() => handleDeletePart(part)}
-                                title="Видалити позицію"
+                                title={tr('Видалити позицію', 'Delete item')}
                                 className="p-1.5 rounded-md text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -501,12 +547,20 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
             <h3 className="text-base font-bold text-white flex items-center gap-2 mb-1">
               <Package className="h-5 w-5 text-blue-400" />
-              {editingPart ? `Редагування картки ${editingPart.sku}` : 'Оприбуткування нової деталі на склад'}
+              {editingPart
+                ? tr(`Редагування картки ${editingPart.sku}`, `Edit Part ${editingPart.sku}`)
+                : tr('Оприбуткування нової деталі на склад', 'Add New Part to Warehouse')}
             </h3>
             <p className="text-xs text-slate-400 mb-4">
               {editingPart
-                ? 'Оновлення закупівельної/роздрібної вартості та порогу мінімального запасу'
-                : 'Нова позиція одразу стане доступною майстрам для списання у замовленнях'}
+                ? tr(
+                    'Оновлення закупівельної/роздрібної вартості та порогу мінімального запасу',
+                    'Update purchase/retail pricing and minimum stock threshold'
+                  )
+                : tr(
+                    'Нова позиція одразу стане доступною майстрам для списання у замовленнях',
+                    'The new part will immediately be available to technicians for orders'
+                  )}
             </p>
 
             {errorMsg && (
@@ -518,19 +572,19 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
             <form onSubmit={handleSavePart} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 font-medium mb-1">Артикул (SKU)</label>
+                  <label className="block text-slate-400 font-medium mb-1">{tr('Артикул (SKU)', 'SKU')}</label>
                   <input
                     type="text"
                     required
                     disabled={!!editingPart}
-                    placeholder="Напр. DISP-IP15-ORG"
+                    placeholder={tr('Напр. DISP-IP15-ORG', 'e.g. DISP-IP15-ORG')}
                     value={formData.sku}
                     onChange={e => setFormData({ ...formData, sku: e.target.value.toUpperCase() })}
                     className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono focus:outline-none focus:border-blue-500 disabled:opacity-60"
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 font-medium mb-1">Категорія</label>
+                  <label className="block text-slate-400 font-medium mb-1">{tr('Категорія', 'Category')}</label>
                   <select
                     value={formData.category}
                     onChange={e => setFormData({ ...formData, category: e.target.value })}
@@ -538,7 +592,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                   >
                     {CATEGORIES.filter(c => c !== 'Всі').map(cat => (
                       <option key={cat} value={cat}>
-                        {cat}
+                        {getCategoryLabel(cat)}
                       </option>
                     ))}
                   </select>
@@ -546,11 +600,11 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
               </div>
 
               <div>
-                <label className="block text-slate-400 font-medium mb-1">Найменування запчастини</label>
+                <label className="block text-slate-400 font-medium mb-1">{tr('Найменування запчастини', 'Part Name')}</label>
                 <input
                   type="text"
                   required
-                  placeholder="Напр. Дисплейний модуль Apple iPhone 15 OLED Original"
+                  placeholder={tr('Напр. Дисплейний модуль Apple iPhone 15 OLED Original', 'e.g. Apple iPhone 15 OLED Original Display Assembly')}
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-blue-500"
@@ -560,7 +614,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
               <div className="grid grid-cols-2 gap-3">
                 {!editingPart && (
                   <div>
-                    <label className="block text-slate-400 font-medium mb-1">Початковий залишок (шт.)</label>
+                    <label className="block text-slate-400 font-medium mb-1">{tr('Початковий залишок (шт.)', 'Initial Stock (pcs.)')}</label>
                     <input
                       type="number"
                       min="0"
@@ -572,7 +626,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                   </div>
                 )}
                 <div className={editingPart ? 'col-span-2' : ''}>
-                  <label className="block text-slate-400 font-medium mb-1">Критичний ліміт залишку (шт.)</label>
+                  <label className="block text-slate-400 font-medium mb-1">{tr('Критичний ліміт залишку (шт.)', 'Low Stock Threshold (pcs.)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -586,7 +640,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 font-medium mb-1">Ціна закупівлі (₴)</label>
+                  <label className="block text-slate-400 font-medium mb-1">{tr('Ціна закупівлі (₴)', 'Purchase Price (₴)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -598,7 +652,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-400 font-medium mb-1">Роздрібна ціна для ремонту (₴)</label>
+                  <label className="block text-slate-400 font-medium mb-1">{tr('Роздрібна ціна для ремонту (₴)', 'Retail Repair Price (₴)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -620,14 +674,18 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                   }}
                   className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium"
                 >
-                  Скасувати
+                  {tr('Скасувати', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
                   className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition-all shadow-sm"
                 >
-                  {submitting ? 'Збереження...' : editingPart ? 'Зберегти зміни' : 'Оприбуткувати на склад'}
+                  {submitting
+                    ? tr('Збереження...', 'Saving...')
+                    : editingPart
+                    ? tr('Зберегти зміни', 'Save Changes')
+                    : tr('Оприбуткувати на склад', 'Add to Warehouse')}
                 </button>
               </div>
             </form>
@@ -647,7 +705,7 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
 
             <h3 className="text-base font-bold text-white flex items-center gap-2 mb-1">
               <ArrowUpCircle className="h-5 w-5 text-emerald-400" />
-              Прихід партії / Коригування складу
+              {tr('Прихід партії / Коригування складу', 'Restock Batch / Adjust Inventory')}
             </h3>
             <p className="text-xs text-slate-400 mb-4">
               {restockingPart.name} (<span className="font-mono text-blue-300">{restockingPart.sku}</span>)
@@ -662,23 +720,27 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
             <form onSubmit={handleRestockSubmit} className="space-y-4 text-xs">
               <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <span className="text-slate-400 block">Поточний залишок:</span>
-                  <span className="text-base font-bold font-mono text-white">{restockingPart.stockQuantity} шт.</span>
+                  <span className="text-slate-400 block">{tr('Поточний залишок:', 'Current Stock:')}</span>
+                  <span className="text-base font-bold font-mono text-white">
+                    {restockingPart.stockQuantity} {tr('шт.', 'pcs.')}
+                  </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-slate-400 block">Після операції буде:</span>
+                  <span className="text-slate-400 block">{tr('Після операції буде:', 'After Adjustment:')}</span>
                   <span
                     className={`text-base font-bold font-mono ${
                       restockingPart.stockQuantity + restockDelta < 0 ? 'text-rose-400' : 'text-emerald-400'
                     }`}
                   >
-                    {restockingPart.stockQuantity + restockDelta} шт.
+                    {restockingPart.stockQuantity + restockDelta} {tr('шт.', 'pcs.')}
                   </span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-400 font-medium mb-1.5">Швидкий вибір партії приходу:</label>
+                <label className="block text-slate-400 font-medium mb-1.5">
+                  {tr('Швидкий вибір партії приходу:', 'Quick Restock Quantity:')}
+                </label>
                 <div className="grid grid-cols-4 gap-2 mb-3">
                   {[1, 5, 10, 25].map(num => (
                     <button
@@ -691,13 +753,16 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                           : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500'
                       }`}
                     >
-                      +{num} шт.
+                      +{num} {tr('шт.', 'pcs.')}
                     </button>
                   ))}
                 </div>
 
                 <label className="block text-slate-400 font-medium mb-1">
-                  Кількість зміни (додатне — прихід, від'ємне — списання браку):
+                  {tr(
+                    "Кількість зміни (додатне — прихід, від'ємне — списання браку):",
+                    'Quantity change (positive — restock, negative — write-off):'
+                  )}
                 </label>
                 <input
                   type="number"
@@ -714,14 +779,14 @@ export const WarehouseView: React.FC<WarehouseViewProps> = ({ currentUser, order
                   onClick={() => setRestockingPart(null)}
                   className="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium"
                 >
-                  Скасувати
+                  {tr('Скасувати', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || restockDelta === 0 || restockingPart.stockQuantity + restockDelta < 0}
                   className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50"
                 >
-                  {submitting ? 'Оновлення...' : 'Підтвердити операцію'}
+                  {submitting ? tr('Оновлення...', 'Updating...') : tr('Підтвердити операцію', 'Confirm Adjustment')}
                 </button>
               </div>
             </form>

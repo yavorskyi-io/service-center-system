@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Order, OrderStatus, AuthUser } from '../types';
 import { statusConfig } from './OrderCard';
+import { useLanguage, getStatusLabel } from '../utils/i18n';
 import { ArrowRight, Check, Copy, Package, Trash2, Wrench } from 'lucide-react';
 
 interface OrderTableViewProps {
@@ -18,6 +19,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
   onOpenDetails,
   onDeleteOrder
 }) => {
+  const { lang, tr } = useLanguage();
   const [copiedId, setCopiedId] = React.useState<number | null>(null);
 
   const isAdmin = currentUser.role === 'ROLE_ADMIN';
@@ -36,19 +38,21 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-900/90 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
             <tr>
-              <th className="py-3 px-4">№ Замовлення</th>
-              <th className="py-3 px-4">Трек-код</th>
-              <th className="py-3 px-4">Клієнт / Телефон</th>
-              <th className="py-3 px-4">Пристрій</th>
-              <th className="py-3 px-4">Склад / Роботи</th>
-              <th className="py-3 px-4 text-center">Статус</th>
-              <th className="py-3 px-4 text-right">Сума</th>
-              <th className="py-3 px-4 text-right">Дія</th>
+              <th className="py-3 px-4">{tr('№ Замовлення', 'Order #')}</th>
+              <th className="py-3 px-4">{tr('Трек-код', 'Tracking Code')}</th>
+              <th className="py-3 px-4">{tr('Клієнт / Телефон', 'Client / Phone')}</th>
+              <th className="py-3 px-4">{tr('Пристрій', 'Device')}</th>
+              <th className="py-3 px-4">{tr('Склад / Роботи', 'Parts / Services')}</th>
+              <th className="py-3 px-4 text-center">{tr('Статус', 'Status')}</th>
+              <th className="py-3 px-4 text-right">{tr('Сума', 'Total')}</th>
+              <th className="py-3 px-4 text-right">{tr('Дія', 'Action')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 text-slate-300">
             {orders.map(order => {
               const statusInfo = statusConfig[order.status];
+              const nextActionText =
+                lang === 'en' ? (statusInfo.nextActionLabelEn || statusInfo.nextActionLabel) : statusInfo.nextActionLabel;
               const partsQty = order.parts.reduce((s, p) => s + p.quantity, 0);
               const canAdvance =
                 statusInfo.nextStatus &&
@@ -67,7 +71,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                   <td className="py-3 px-4 font-mono whitespace-nowrap">
                     <button
                       onClick={e => handleCopy(e, order.id, order.trackingCode)}
-                      title="Скопіювати трек-код"
+                      title={tr('Скопіювати трек-код', 'Copy tracking code')}
                       className="text-slate-400 hover:text-blue-400 flex items-center gap-1 transition-colors"
                     >
                       <span>{order.trackingCode}</span>
@@ -92,7 +96,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 text-[11px]">
                         <Package className="h-3 w-3" />
-                        {partsQty} шт.
+                        {partsQty} {tr('шт.', 'pcs')}
                       </span>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 text-[11px]">
                         <Wrench className="h-3 w-3" />
@@ -104,7 +108,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                     <span
                       className={`inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusInfo.badgeClass}`}
                     >
-                      {statusInfo.label}
+                      {getStatusLabel(order.status, lang)}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right font-mono font-bold text-white whitespace-nowrap">
@@ -120,7 +124,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                         className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-[11px] inline-flex items-center gap-1"
                       >
                         <Wrench className="h-3 w-3 text-indigo-400" />
-                        <span>Ремонт</span>
+                        <span>{tr('Ремонт', 'Repair')}</span>
                       </button>
 
                       {canAdvance && (
@@ -128,7 +132,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                           onClick={() => onStatusChange(order.id, statusInfo.nextStatus!)}
                           className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-medium text-[11px] transition-all inline-flex items-center gap-1 active:scale-95"
                         >
-                          <span>{statusInfo.nextActionLabel}</span>
+                          <span>{nextActionText}</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
                       )}
@@ -136,7 +140,7 @@ export const OrderTableView: React.FC<OrderTableViewProps> = ({
                       {isAdmin && onDeleteOrder && (
                         <button
                           onClick={() => onDeleteOrder(order.id)}
-                          title="Видалити замовлення"
+                          title={tr('Видалити замовлення', 'Delete order')}
                           className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
                         >
                           <Trash2 className="h-3.5 w-3.5" />

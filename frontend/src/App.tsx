@@ -12,7 +12,7 @@ import { SecurityAuditView } from './components/SecurityAuditView';
 import { SupportTicketModal } from './components/SupportTicketModal';
 import { Navbar } from './components/Navbar';
 import { StatsCards } from './components/StatsCards';
-import { OrderCard, statusConfig } from './components/OrderCard';
+import { OrderCard } from './components/OrderCard';
 import { OrderTableView } from './components/OrderTableView';
 import { OrderCreateModal } from './components/OrderCreateModal';
 import { OrderDetailsModal } from './components/OrderDetailsModal';
@@ -22,8 +22,10 @@ import { ClientsView } from './components/ClientsView';
 import { StaffView } from './components/StaffView';
 import { Search, RefreshCw, CheckCircle2, AlertCircle, LayoutGrid, List, X } from 'lucide-react';
 import { applyTheme, getInitialTheme, type ThemeMode } from './utils/theme';
+import { useLanguage, getStatusLabel } from './utils/i18n';
 
 export const App: React.FC = () => {
+  const { lang, tr } = useLanguage();
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   useEffect(() => {
     applyTheme(theme);
@@ -112,7 +114,7 @@ export const App: React.FC = () => {
       window.history.replaceState({}, '', '/');
 
       if (oauthError) {
-        showToast('Вхід через Google скасовано або відхилено', true);
+        showToast(tr('Вхід через Google скасовано або відхилено', 'Google sign-in was canceled or rejected'), true);
         return;
       }
       if (code) {
@@ -120,11 +122,16 @@ export const App: React.FC = () => {
         if (googleMode === 'link' && currentUser) {
           api.linkGoogleCode(code)
             .then(profile => {
-              showToast(`Google-акаунт (${profile.googleEmail || profile.email}) успішно підключено!`);
+              showToast(
+                tr(
+                  `Google-акаунт (${profile.googleEmail || profile.email}) успішно підключено!`,
+                  `Google account (${profile.googleEmail || profile.email}) linked successfully!`
+                )
+              );
               setIsProfileModalOpen(true);
             })
             .catch((err: any) => {
-              showToast(err?.message || 'Не вдалося підключити Google-акаунт', true);
+              showToast(err?.message || tr('Не вдалося підключити Google-акаунт', 'Failed to link Google account'), true);
               setIsProfileModalOpen(true);
             })
             .finally(() => setOauthProcessing(false));
@@ -133,14 +140,14 @@ export const App: React.FC = () => {
             .then(res => {
               if (res.twoFactorRequired) {
                 handleRequireTwoFactor(res.username, res.tempToken || '', res.twoFactorMethod || 'EMAIL');
-                showToast('Вхід через Google: потрібне підтвердження 2FA');
+                showToast(tr('Вхід через Google: потрібне підтвердження 2FA', 'Google sign-in: 2FA verification required'));
               } else {
                 setCurrentUser(res);
-                showToast(`Ви успішно увійшли через Google як ${res.fullName}`);
+                showToast(tr(`Ви успішно увійшли через Google як ${res.fullName}`, `Signed in with Google as ${res.fullName}`));
               }
             })
             .catch((err: any) => {
-              showToast(err?.message || 'Не вдалося завершити вхід через Google', true);
+              showToast(err?.message || tr('Не вдалося завершити вхід через Google', 'Failed to complete Google sign-in'), true);
               setIsLoginModalOpen(true);
             })
             .finally(() => setOauthProcessing(false));
@@ -158,7 +165,7 @@ export const App: React.FC = () => {
           showToast(msg);
           setIsLoginModalOpen(true);
         })
-        .catch((err: any) => showToast(err?.message || 'Помилка підтвердження електронної пошти', true));
+        .catch((err: any) => showToast(err?.message || tr('Помилка підтвердження електронної пошти', 'Email verification failed'), true));
     } else if (token && path.includes('/reset-password')) {
       handledCallbackRef.current = true;
       window.history.replaceState({}, '', '/');
@@ -174,7 +181,7 @@ export const App: React.FC = () => {
 
   const handleLoginSuccess = (user: AuthUser) => {
     setCurrentUser(user);
-    showToast(`Ви успішно увійшли як ${user.fullName}`);
+    showToast(tr(`Ви успішно увійшли як ${user.fullName}`, `Signed in as ${user.fullName}`));
   };
 
   const handleLogout = () => {
@@ -183,7 +190,7 @@ export const App: React.FC = () => {
     setSelectedOrder(null);
     setOrders([]);
     setActiveTab('orders');
-    showToast('Ви вийшли з облікового запису');
+    showToast(tr('Ви вийшли з облікового запису', 'You have been signed out'));
   };
 
   const handleRequireTwoFactor = (username: string, tempToken: string, method?: string) => {
@@ -196,7 +203,12 @@ export const App: React.FC = () => {
     if (currentUser) {
       setOrders(prev => [created, ...prev]);
     }
-    showToast(`Заявку ${created.orderNumber} створено! Код відстеження: ${created.trackingCode}`);
+    showToast(
+      tr(
+        `Заявку ${created.orderNumber} створено! Код відстеження: ${created.trackingCode}`,
+        `Order ${created.orderNumber} created! Tracking code: ${created.trackingCode}`
+      )
+    );
   };
 
   const handleOrderUpdated = (updated: Order, toastMsg?: string) => {
@@ -210,22 +222,37 @@ export const App: React.FC = () => {
   const handleStatusChange = async (orderId: number, newStatus: OrderStatus) => {
     try {
       const updated = await api.updateOrderStatus(orderId, newStatus);
-      handleOrderUpdated(updated, `Статус ${updated.orderNumber} змінено на "${statusConfig[newStatus].label}"`);
+      const statusLabel = getStatusLabel(newStatus, lang);
+      handleOrderUpdated(
+        updated,
+        tr(
+          `Статус ${updated.orderNumber} змінено на "${statusLabel}"`,
+          `Order ${updated.orderNumber} status changed to "${statusLabel}"`
+        )
+      );
     } catch (err: any) {
-      showToast(err?.message || 'Не вдалося змінити статус', true);
+      showToast(err?.message || tr('Не вдалося змінити статус', 'Failed to change status'), true);
     }
   };
 
   const handleDeleteOrder = async (orderId: number) => {
     if (currentUser?.role !== 'ROLE_ADMIN') return;
-    if (!window.confirm('Ви дійсно бажаєте безповоротно видалити це замовлення? Невидані запчастини повернуться на склад.')) return;
+    if (
+      !window.confirm(
+        tr(
+          'Ви дійсно бажаєте безповоротно видалити це замовлення? Невидані запчастини повернуться на склад.',
+          'Are you sure you want to permanently delete this order? Unused spare parts will be returned to stock.'
+        )
+      )
+    )
+      return;
     try {
       await api.deleteOrder(orderId);
       setOrders(prev => prev.filter(o => o.id !== orderId));
       if (selectedOrder?.id === orderId) setSelectedOrder(null);
-      showToast('Замовлення успішно видалено з бази даних');
+      showToast(tr('Замовлення успішно видалено з бази даних', 'Order permanently deleted'));
     } catch (err: any) {
-      showToast(err?.message || 'Помилка видалення замовлення', true);
+      showToast(err?.message || tr('Помилка видалення замовлення', 'Failed to delete order'), true);
     }
   };
 
@@ -262,12 +289,12 @@ export const App: React.FC = () => {
   }, [orders, searchQuery, selectedStatus]);
 
   const statusTabs = [
-    { key: 'ALL', label: 'Всі замовлення', count: statusCounts.ALL },
-    { key: 'NEW', label: 'Нові', count: statusCounts.NEW },
-    { key: 'IN_DIAGNOSTICS', label: 'Діагностика', count: statusCounts.IN_DIAGNOSTICS },
-    { key: 'IN_PROGRESS', label: 'В роботі', count: statusCounts.IN_PROGRESS },
-    { key: 'READY_FOR_PICKUP', label: 'Готові до видачі', count: statusCounts.READY_FOR_PICKUP },
-    { key: 'COMPLETED', label: 'Видані', count: statusCounts.COMPLETED }
+    { key: 'ALL', label: tr('Всі замовлення', 'All Orders'), count: statusCounts.ALL },
+    { key: 'NEW', label: tr('Нові', 'New'), count: statusCounts.NEW },
+    { key: 'IN_DIAGNOSTICS', label: getStatusLabel('IN_DIAGNOSTICS', lang), count: statusCounts.IN_DIAGNOSTICS },
+    { key: 'IN_PROGRESS', label: getStatusLabel('IN_PROGRESS', lang), count: statusCounts.IN_PROGRESS },
+    { key: 'READY_FOR_PICKUP', label: tr('Готові до видачі', 'Ready for Pickup'), count: statusCounts.READY_FOR_PICKUP },
+    { key: 'COMPLETED', label: tr('Видані', 'Completed'), count: statusCounts.COMPLETED }
   ];
 
   return (
@@ -291,7 +318,9 @@ export const App: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl px-6 py-5 flex items-center gap-3 shadow-2xl">
             <RefreshCw className="w-5 h-5 animate-spin text-indigo-400" />
-            <span className="text-sm font-medium text-white">Завершення входу через Google...</span>
+            <span className="text-sm font-medium text-white">
+              {tr('Завершення входу через Google...', 'Completing Google sign-in...')}
+            </span>
           </div>
         </div>
       )}
@@ -347,7 +376,7 @@ export const App: React.FC = () => {
                       <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
-                        placeholder="Пошук за номером, кодом трекінгу, телефоном, клієнтом..."
+                        placeholder={tr('Пошук за номером, кодом трекінгу, телефоном, клієнтом...', 'Search by order #, tracking code, phone, client...')}
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
                         className="w-full pl-9 pr-9 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
@@ -366,7 +395,7 @@ export const App: React.FC = () => {
                       <div className="bg-[#0B0F19] border border-slate-800 p-1 rounded-lg flex items-center gap-1">
                         <button
                           onClick={() => setViewMode('cards')}
-                          title="Вигляд картками"
+                          title={tr('Вигляд картками', 'Card view')}
                           className={`p-1.5 rounded transition-colors ${
                             viewMode === 'cards' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                           }`}
@@ -375,7 +404,7 @@ export const App: React.FC = () => {
                         </button>
                         <button
                           onClick={() => setViewMode('table')}
-                          title="Компактна таблиця"
+                          title={tr('Компактна таблиця', 'Compact table')}
                           className={`p-1.5 rounded transition-colors ${
                             viewMode === 'table' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
                           }`}
@@ -386,7 +415,7 @@ export const App: React.FC = () => {
 
                       <button
                         onClick={fetchOrders}
-                        title="Оновити список"
+                        title={tr('Оновити список', 'Refresh list')}
                         className="p-2 rounded-lg bg-[#0B0F19] border border-slate-800 text-slate-400 hover:text-white transition-colors"
                       >
                         <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -424,11 +453,11 @@ export const App: React.FC = () => {
                 {loading && orders.length === 0 ? (
                   <div className="py-20 text-center text-slate-500">
                     <RefreshCw className="h-7 w-7 animate-spin mx-auto mb-2.5 text-indigo-500" />
-                    <p className="text-xs">Завантаження замовлень сервісного центру...</p>
+                    <p className="text-xs">{tr('Завантаження замовлень сервісного центру...', 'Loading service center orders...')}</p>
                   </div>
                 ) : filteredOrders.length === 0 ? (
                   <div className="py-16 text-center bg-[#111827] border border-slate-800 rounded-xl">
-                    <p className="text-xs text-slate-400">Замовлень за вказаними фільтрами не знайдено</p>
+                    <p className="text-xs text-slate-400">{tr('Замовлень за вказаними фільтрами не знайдено', 'No orders found matching the selected filters')}</p>
                     <button
                       onClick={() => {
                         setSearchQuery('');
@@ -436,7 +465,7 @@ export const App: React.FC = () => {
                       }}
                       className="mt-2 text-xs text-indigo-400 hover:underline"
                     >
-                      Скинути всі фільтри
+                      {tr('Скинути всі фільтри', 'Reset all filters')}
                     </button>
                   </div>
                 ) : viewMode === 'cards' ? (
@@ -550,7 +579,7 @@ export const App: React.FC = () => {
         }}
         onSessionExpired={() => {
           handleLogout();
-          showToast('Сеанс завершено. Будь ласка, увійдіть знову.', true);
+          showToast(tr('Сеанс завершено. Будь ласка, увійдіть знову.', 'Session expired. Please sign in again.'), true);
         }}
         onProfileUpdated={(profile, newToken) => {
           if (currentUser) {

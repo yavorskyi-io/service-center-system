@@ -8,7 +8,7 @@ import type {
   StaffMember
 } from '../types';
 import { api } from '../services/api';
-import { statusConfig } from './OrderCard';
+import { useLanguage, getStatusLabel } from '../utils/i18n';
 import {
   X,
   Wrench,
@@ -54,6 +54,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   onOrderUpdated,
   onOpenWarehouseTab
 }) => {
+  const { lang, tr } = useLanguage();
   const [spareParts, setSpareParts] = useState<SparePart[]>([]);
   const [serviceCatalog, setServiceCatalog] = useState<ServiceCatalogItem[]>([]);
   const [technicians, setTechnicians] = useState<StaffMember[]>([]);
@@ -147,7 +148,10 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
     if (newStatus === order.status) return;
     if (newStatus === 'CANCELED' && order.parts.length > 0) {
       const ok = window.confirm(
-        `Скасувати замовлення ${order.orderNumber}? Усі списані деталі (${order.parts.length} поз.) будуть автоматично повернені на склад.`
+        tr(
+          `Скасувати замовлення ${order.orderNumber}? Усі списані деталі (${order.parts.length} поз.) будуть автоматично повернені на склад.`,
+          `Cancel order ${order.orderNumber}? All assigned parts (${order.parts.length} items) will be automatically returned to warehouse.`
+        )
       );
       if (!ok) return;
     }
@@ -159,11 +163,17 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
       onOrderUpdated(
         updated,
         newStatus === 'CANCELED'
-          ? `Замовлення ${updated.orderNumber} скасовано, запчастини повернено на склад`
-          : `Статус замовлення змінено на "${statusConfig[newStatus].label}"`
+          ? tr(
+              `Замовлення ${updated.orderNumber} скасовано, запчастини повернено на склад`,
+              `Order ${updated.orderNumber} canceled, parts returned to warehouse`
+            )
+          : tr(
+              `Статус замовлення змінено на "${getStatusLabel(newStatus, lang)}"`,
+              `Order status changed to "${getStatusLabel(newStatus, lang)}"`
+            )
       );
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Помилка зміни статусу');
+      setErrorMsg(err?.message || tr('Помилка зміни статусу', 'Failed to update status'));
     } finally {
       setBusyAction(null);
     }
@@ -172,7 +182,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   const handleSaveDiagnostics = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!diagnosticsNotes.trim()) {
-      setErrorMsg('Введіть технічний висновок діагностики');
+      setErrorMsg(tr('Введіть технічний висновок діагностики', 'Please enter technical diagnostics notes'));
       return;
     }
     setBusyAction('diagnostics');
@@ -183,9 +193,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
         technicianId: selectedTechId ? Number(selectedTechId) : undefined,
         estimatedCost: estimatedCost
       });
-      onOrderUpdated(updated, 'Результати діагностики збережено');
+      onOrderUpdated(updated, tr('Результати діагностики збережено', 'Diagnostics results saved'));
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Не вдалося зберегти діагностику');
+      setErrorMsg(err?.message || tr('Не вдалося зберегти діагностику', 'Failed to save diagnostics'));
     } finally {
       setBusyAction(null);
     }
@@ -202,10 +212,13 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
       setPartQuantity(1);
       onOrderUpdated(
         updated,
-        `Зі складу списано "${selectedSparePart.name}" (${partQuantity} шт.) у замовлення ${order.orderNumber}`
+        tr(
+          `Зі складу списано "${selectedSparePart.name}" (${partQuantity} шт.) у замовлення ${order.orderNumber}`,
+          `Assigned "${selectedSparePart.name}" (${partQuantity} pcs) from warehouse to order ${order.orderNumber}`
+        )
       );
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Помилка списання запчастини зі складу');
+      setErrorMsg(err?.message || tr('Помилка списання запчастини зі складу', 'Failed to assign part from warehouse'));
     } finally {
       setBusyAction(null);
     }
@@ -217,9 +230,12 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
     try {
       const updated = await api.removePartFromOrder(order.id, orderPartId);
       await loadReferenceData();
-      onOrderUpdated(updated, `Повернено на склад: "${partName}" (+${qty} шт.)`);
+      onOrderUpdated(
+        updated,
+        tr(`Повернено на склад: "${partName}" (+${qty} шт.)`, `Returned to warehouse: "${partName}" (+${qty} pcs)`)
+      );
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Не вдалося повернути деталь на склад');
+      setErrorMsg(err?.message || tr('Не вдалося повернути деталь на склад', 'Failed to return part to warehouse'));
     } finally {
       setBusyAction(null);
     }
@@ -248,9 +264,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
         setCustomServiceName('');
         await loadReferenceData();
       }
-      onOrderUpdated(updated, 'Виконану роботу додано до кошторису замовлення');
+      onOrderUpdated(updated, tr('Виконану роботу додано до кошторису замовлення', 'Service added to order estimate'));
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Не вдалося додати роботу');
+      setErrorMsg(err?.message || tr('Не вдалося додати роботу', 'Failed to add service'));
     } finally {
       setBusyAction(null);
     }
@@ -261,9 +277,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
     setErrorMsg(null);
     try {
       const updated = await api.removeServiceFromOrder(order.id, orderServiceId);
-      onOrderUpdated(updated, 'Послугу видалено з кошторису');
+      onOrderUpdated(updated, tr('Послугу видалено з кошторису', 'Service removed from estimate'));
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Не вдалося видалити послугу');
+      setErrorMsg(err?.message || tr('Не вдалося видалити послугу', 'Failed to remove service'));
     } finally {
       setBusyAction(null);
     }
@@ -284,10 +300,10 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 <span>{order.trackingCode}</span>
                 {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
               </button>
-              <span className="text-xs text-slate-400">• Прийнято: {order.createdAt}</span>
+              <span className="text-xs text-slate-400">• {tr('Прийнято', 'Created')}: {order.createdAt}</span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
-              Пристрій:{' '}
+              {tr('Пристрій', 'Device')}:{' '}
               <span className="text-slate-200 font-semibold">
                 {order.device.brand} {order.device.model}
               </span>{' '}
@@ -307,7 +323,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 const disabledForTech = isTechnician && (st === 'COMPLETED' || st === 'CANCELED');
                 return (
                   <option key={st} value={st} disabled={disabledForTech}>
-                    Статус: {statusConfig[st].label}
+                    {tr('Статус', 'Status')}: {getStatusLabel(st, lang)}
                   </option>
                 );
               })}
@@ -333,7 +349,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <div className="p-3.5 rounded-xl bg-[#111827] border border-slate-800 space-y-1.5">
               <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 block">
-                Дані клієнта
+                {tr('Дані клієнта', 'Client Details')}
               </span>
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-white flex items-center gap-1.5">
@@ -347,20 +363,20 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               </div>
               {order.device.appearanceNotes && (
                 <p className="text-slate-400 pt-1 border-t border-slate-800/80">
-                  Зовнішній стан: <span className="text-slate-300">{order.device.appearanceNotes}</span>
+                  {tr('Зовнішній стан', 'Physical condition')}: <span className="text-slate-300">{order.device.appearanceNotes}</span>
                 </p>
               )}
             </div>
 
             <div className="p-3.5 rounded-xl bg-[#111827] border border-slate-800 space-y-1.5">
               <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 block">
-                Заявлена клієнтом несправність
+                {tr('Заявлена клієнтом несправність', 'Client Reported Defect')}
               </span>
               <p className="text-slate-200 leading-relaxed">{order.defectDescription}</p>
               <p className="text-slate-400 pt-1 border-t border-slate-800/80">
-                Відповідальний інженер:{' '}
+                {tr('Відповідальний інженер', 'Assigned Technician')}:{' '}
                 <span className="text-indigo-300 font-medium">
-                  {order.technicianName || 'Ще не призначено'}
+                  {order.technicianName || tr('Ще не призначено', 'Not assigned yet')}
                 </span>
               </p>
             </div>
@@ -373,7 +389,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
             <div className="flex items-center justify-between">
               <h4 className="font-bold text-white flex items-center gap-2 text-sm">
                 <Stethoscope className="h-4 w-4 text-amber-400" />
-                1. Технічна діагностика та призначення майстра
+                {tr('1. Технічна діагностика та призначення майстра', '1. Technical Diagnostics & Technician Assignment')}
               </h4>
               <button
                 type="submit"
@@ -381,20 +397,24 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 transition-colors"
               >
                 <Save className="h-3.5 w-3.5" />
-                <span>{busyAction === 'diagnostics' ? 'Збереження...' : 'Зберегти діагностику'}</span>
+                <span>
+                  {busyAction === 'diagnostics'
+                    ? tr('Збереження...', 'Saving...')
+                    : tr('Зберегти діагностику', 'Save Diagnostics')}
+                </span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-400 mb-1">Відповідальний майстер</label>
+                <label className="block text-slate-400 mb-1">{tr('Відповідальний майстер', 'Assigned Technician')}</label>
                 <select
                   value={selectedTechId}
                   disabled={isClosed}
                   onChange={e => setSelectedTechId(e.target.value)}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-700 rounded-lg text-white focus:outline-none focus:border-amber-500"
                 >
-                  <option value="">Автоматично (поточний інженер)</option>
+                  <option value="">{tr('Автоматично (поточний інженер)', 'Automatic (current technician)')}</option>
                   {technicians.map(t => (
                     <option key={t.id} value={t.id}>
                       {t.fullName} ({t.username})
@@ -404,7 +424,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               </div>
               <div>
                 <label className="block text-slate-400 mb-1">
-                  Попередня оцінка ремонту до списання деталей (₴)
+                  {tr('Попередня оцінка ремонту до списання деталей (₴)', 'Initial Repair Estimate before parts (₴)')}
                 </label>
                 <input
                   type="number"
@@ -418,11 +438,19 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1">Технічний висновок інженера (видно клієнту у трекінгу)</label>
+              <label className="block text-slate-400 mb-1">
+                {tr(
+                  'Технічний висновок інженера (видно клієнту у трекінгу)',
+                  'Technician Diagnostics Notes (visible to client in tracking)'
+                )}
+              </label>
               <textarea
                 rows={2}
                 disabled={isClosed}
-                placeholder="Опишіть виявлений дефект, необхідні роботи та запчастини..."
+                placeholder={tr(
+                  'Опишіть виявлений дефект, необхідні роботи та запчастини...',
+                  'Describe the found defect, required services, and spare parts...'
+                )}
                 value={diagnosticsNotes}
                 onChange={e => setDiagnosticsNotes(e.target.value)}
                 className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-700 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
@@ -435,10 +463,13 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               <div>
                 <h4 className="font-bold text-white flex items-center gap-2 text-sm">
                   <Package className="h-4 w-4 text-blue-400" />
-                  2. Запчастини та матеріали зі складу
+                  {tr('2. Запчастини та матеріали зі складу', '2. Warehouse Spare Parts & Materials')}
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  При додаванні деталі її кількість миттєво списується з балансу складу, а при видаленні — повертається назад
+                  {tr(
+                    'При додаванні деталі її кількість миттєво списується з балансу складу, а при видаленні — повертається назад',
+                    'Adding a part immediately deducts it from warehouse stock; removing it returns it back'
+                  )}
                 </p>
               </div>
 
@@ -450,7 +481,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 }}
                 className="text-xs text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 font-medium"
               >
-                <span>Відкрити склад</span>
+                <span>{tr('Відкрити склад', 'Open Warehouse')}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -461,10 +492,10 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 className="p-3 rounded-xl bg-[#0B0F19] border border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
               >
                 <div className="sm:col-span-4">
-                  <label className="block text-slate-400 mb-1">Фільтр по складу</label>
+                  <label className="block text-slate-400 mb-1">{tr('Фільтр по складу', 'Filter warehouse')}</label>
                   <input
                     type="text"
-                    placeholder="Назва або SKU..."
+                    placeholder={tr('Назва або SKU...', 'Name or SKU...')}
                     value={partSearch}
                     onChange={e => setPartSearch(e.target.value)}
                     className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
@@ -473,7 +504,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
                 <div className="sm:col-span-5">
                   <label className="block text-slate-400 mb-1">
-                    Номенклатура складу {loadingCatalogs ? '(оновлення...)' : ''}
+                    {tr('Номенклатура складу', 'Warehouse Items')} {loadingCatalogs ? tr('(оновлення...)', '(updating...)') : ''}
                   </label>
                   <select
                     value={selectedPartId}
@@ -484,11 +515,11 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-blue-500"
                   >
                     {filteredWarehouseParts.length === 0 ? (
-                      <option value="">Нічого не знайдено на складі</option>
+                      <option value="">{tr('Нічого не знайдено на складі', 'No matching items in stock')}</option>
                     ) : (
                       filteredWarehouseParts.map(sp => (
                         <option key={sp.id} value={sp.id} disabled={sp.stockQuantity === 0}>
-                          [{sp.sku}] {sp.name} — {sp.retailPrice} ₴ (залишок: {sp.stockQuantity} шт.)
+                          [{sp.sku}] {sp.name} — {sp.retailPrice} ₴ ({tr('залишок', 'in stock')}: {sp.stockQuantity} {tr('шт.', 'pcs')})
                         </option>
                       ))
                     )}
@@ -496,7 +527,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 </div>
 
                 <div className="sm:col-span-1">
-                  <label className="block text-slate-400 mb-1">К-сть</label>
+                  <label className="block text-slate-400 mb-1">{tr('К-сть', 'Qty')}</label>
                   <input
                     type="number"
                     min="1"
@@ -518,7 +549,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-40 transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Списати</span>
+                    <span>{tr('Списати', 'Assign')}</span>
                   </button>
                 </div>
               </form>
@@ -526,18 +557,18 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
             {order.parts.length === 0 ? (
               <div className="text-center py-4 text-slate-500 bg-[#0B0F19]/60 rounded-lg border border-slate-800/60">
-                Запчастини зі складу ще не списувалися на це замовлення
+                {tr('Запчастини зі складу ще не списувалися на це замовлення', 'No spare parts have been assigned to this order yet')}
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-slate-800">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-900 text-slate-400 border-b border-slate-800">
                     <tr>
-                      <th className="py-2 px-3">Артикул / Деталь</th>
-                      <th className="py-2 px-3 text-center">Кількість</th>
-                      <th className="py-2 px-3 text-right">Ціна</th>
-                      <th className="py-2 px-3 text-right">Сума</th>
-                      {!isClosed && <th className="py-2 px-3 text-right">Дія</th>}
+                      <th className="py-2 px-3">{tr('Артикул / Деталь', 'SKU / Part')}</th>
+                      <th className="py-2 px-3 text-center">{tr('Кількість', 'Quantity')}</th>
+                      <th className="py-2 px-3 text-right">{tr('Ціна', 'Price')}</th>
+                      <th className="py-2 px-3 text-right">{tr('Сума', 'Subtotal')}</th>
+                      {!isClosed && <th className="py-2 px-3 text-right">{tr('Дія', 'Action')}</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
@@ -549,7 +580,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                           )}
                           <span className="text-white font-medium">{p.partName}</span>
                         </td>
-                        <td className="py-2.5 px-3 text-center font-mono text-slate-300">{p.quantity} шт.</td>
+                        <td className="py-2.5 px-3 text-center font-mono text-slate-300">{p.quantity} {tr('шт.', 'pcs')}</td>
                         <td className="py-2.5 px-3 text-right font-mono text-slate-400">{p.unitPrice} ₴</td>
                         <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
                           {p.unitPrice * p.quantity} ₴
@@ -560,11 +591,11 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                               type="button"
                               disabled={busyAction === `removePart-${p.id}`}
                               onClick={() => handleReturnPart(p.id, p.partName, p.quantity)}
-                              title="Повернути деталь назад на склад"
+                              title={tr('Повернути деталь назад на склад', 'Return part back to warehouse')}
                               className="px-2 py-1 rounded bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 inline-flex items-center gap-1 text-[11px] transition-colors"
                             >
                               <RotateCcw className="h-3 w-3" />
-                              <span>На склад</span>
+                              <span>{tr('На склад', 'Return')}</span>
                             </button>
                           </td>
                         )}
@@ -581,10 +612,13 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               <div>
                 <h4 className="font-bold text-white flex items-center gap-2 text-sm">
                   <Wrench className="h-4 w-4 text-emerald-400" />
-                  3. Виконані роботи та послуги інженера
+                  {tr('3. Виконані роботи та послуги інженера', '3. Performed Services & Labor')}
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  Оберіть типову роботу з прайс-листа або вкажіть індивідуальну послугу
+                  {tr(
+                    'Оберіть типову роботу з прайс-листа або вкажіть індивідуальну послугу',
+                    'Select a standard service from the price list or enter a custom service'
+                  )}
                 </p>
               </div>
 
@@ -597,7 +631,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                       serviceMode === 'catalog' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    З прайсу
+                    {tr('З прайсу', 'Price List')}
                   </button>
                   <button
                     type="button"
@@ -606,7 +640,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                       serviceMode === 'custom' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    Інша робота
+                    {tr('Інша робота', 'Custom')}
                   </button>
                 </div>
               )}
@@ -619,7 +653,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               >
                 <div className="sm:col-span-7">
                   <label className="block text-slate-400 mb-1">
-                    {serviceMode === 'catalog' ? 'Стандартна послуга з прайсу' : 'Назва виконаної роботи'}
+                    {serviceMode === 'catalog'
+                      ? tr('Стандартна послуга з прайсу', 'Standard Service from Price List')
+                      : tr('Назва виконаної роботи', 'Custom Service Name')}
                   </label>
                   {serviceMode === 'catalog' ? (
                     <select
@@ -629,7 +665,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     >
                       {serviceCatalog.map(s => (
                         <option key={s.id} value={s.id}>
-                          {s.name} (стандарт: {s.standardPrice} ₴)
+                          {s.name} ({tr('стандарт', 'standard')}: {s.standardPrice} ₴)
                         </option>
                       ))}
                     </select>
@@ -637,7 +673,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder="Напр. Відновлення ланцюга живлення контролера..."
+                      placeholder={tr('Напр. Відновлення ланцюга живлення контролера...', 'e.g. Controller power circuit restoration...')}
                       value={customServiceName}
                       onChange={e => setCustomServiceName(e.target.value)}
                       className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-emerald-500"
@@ -646,7 +682,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="block text-slate-400 mb-1">Вартість роботи (₴)</label>
+                  <label className="block text-slate-400 mb-1">{tr('Вартість роботи (₴)', 'Service Cost (₴)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -668,7 +704,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
                     className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold inline-flex items-center justify-center gap-1 disabled:opacity-40 transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Додати</span>
+                    <span>{tr('Додати', 'Add')}</span>
                   </button>
                 </div>
               </form>
@@ -676,16 +712,16 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
             {order.services.length === 0 ? (
               <div className="text-center py-4 text-slate-500 bg-[#0B0F19]/60 rounded-lg border border-slate-800/60">
-                Виконані роботи ще не додані
+                {tr('Виконані роботи ще не додані', 'No services have been added yet')}
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-slate-800">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-900 text-slate-400 border-b border-slate-800">
                     <tr>
-                      <th className="py-2 px-3">Найменування послуги / роботи</th>
-                      <th className="py-2 px-3 text-right">Вартість</th>
-                      {!isClosed && <th className="py-2 px-3 text-right">Дія</th>}
+                      <th className="py-2 px-3">{tr('Найменування послуги / роботи', 'Service / Work Description')}</th>
+                      <th className="py-2 px-3 text-right">{tr('Вартість', 'Cost')}</th>
+                      {!isClosed && <th className="py-2 px-3 text-right">{tr('Дія', 'Action')}</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
@@ -719,20 +755,20 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
         <div className="bg-[#111827] border-t border-slate-800 px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 shrink-0 text-xs">
           <div className="flex flex-wrap items-center gap-4 text-slate-400">
             <span>
-              Запчастини зі складу:{' '}
-              <strong className="font-mono text-white">{partsSum} ₴</strong> ({order.parts.length} поз.)
+              {tr('Запчастини зі складу', 'Warehouse parts')}:{' '}
+              <strong className="font-mono text-white">{partsSum} ₴</strong> ({order.parts.length} {tr('поз.', 'items')})
             </span>
             <span>•</span>
             <span>
-              Роботи майстра:{' '}
-              <strong className="font-mono text-white">{servicesSum} ₴</strong> ({order.services.length} поз.)
+              {tr('Роботи майстра', 'Technician labor')}:{' '}
+              <strong className="font-mono text-white">{servicesSum} ₴</strong> ({order.services.length} {tr('поз.', 'items')})
             </span>
           </div>
 
           <div className="flex items-center gap-4">
             <div className="text-right">
               <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
-                Підсумкова сума до сплати
+                {tr('Підсумкова сума до сплати', 'Total Amount Due')}
               </span>
               <span className="text-lg font-bold font-mono text-emerald-400">{order.totalCost} ₴</span>
             </div>
@@ -743,7 +779,7 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
               className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold inline-flex items-center gap-1.5"
             >
               <ClipboardCheck className="h-4 w-4 text-emerald-400" />
-              <span>Готово</span>
+              <span>{tr('Готово', 'Done')}</span>
             </button>
           </div>
         </div>

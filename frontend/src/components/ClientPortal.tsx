@@ -34,6 +34,7 @@ import type { Order, OrderStatus, AuthUser } from '../types';
 import type { ThemeMode } from '../utils/theme';
 import { api } from '../services/api';
 import { translations, type Language } from '../utils/translations';
+import { useLanguage } from '../utils/i18n';
 import { Logo } from './Logo';
 
 interface ClientPortalProps {
@@ -61,19 +62,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   onOpenSupport,
   onLogout
 }) => {
-  const [lang, setLang] = useState<Language>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('repairhub_lang') : null;
-    return (saved === 'en' || saved === 'ua') ? saved : 'ua';
-  });
+  const { lang, setLang, tr } = useLanguage();
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const t = translations[lang];
 
   const handleSelectLang = (newLang: Language) => {
     setLang(newLang);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('repairhub_lang', newLang);
-    }
     setIsLangDropdownOpen(false);
   };
 
@@ -128,7 +123,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
   const navSections = [
     ...(currentUser ? [{ id: 'cabinet', label: t.navCabinet }] : []),
-    { id: 'hero', label: lang === 'ua' ? 'Головна' : 'Home' },
+    { id: 'hero', label: tr('Головна', 'Home') },
     { id: 'services', label: t.navServices },
     { id: 'workflow', label: t.workflowBadge },
     { id: 'about', label: t.aboutBadge }
@@ -186,21 +181,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
             <button
               onClick={() => handleCopy(order.trackingCode)}
+              title={copiedCode === order.trackingCode ? t.orderCopied : t.orderCopyCode}
               className="text-xs text-slate-400 hover:text-blue-400 font-mono flex items-center gap-1 transition-colors"
             >
-              <span>Код: {order.trackingCode}</span>
+              <span>{tr('Код:', 'Code:')} {order.trackingCode}</span>
               {copiedCode === order.trackingCode ? (
                 <Check className="h-3 w-3 text-emerald-400" />
               ) : (
                 <Copy className="h-3 w-3 text-slate-500" />
               )}
             </button>
-            <span className="text-xs text-slate-500">• Прийнято: {order.createdAt}</span>
+            <span className="text-xs text-slate-500">• {tr('Прийнято:', 'Received:')} {order.createdAt}</span>
           </div>
         </div>
 
         <div className="text-right">
-          <span className="text-[10px] text-slate-400 block uppercase font-medium">До сплати</span>
+          <span className="text-[10px] text-slate-400 block uppercase font-medium">{tr('До сплати', 'Amount Due')}</span>
           <span className="text-lg font-bold text-white font-mono">{order.totalCost} ₴</span>
         </div>
       </div>
@@ -234,20 +230,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
         <div className="bg-[#090D16] rounded-xl p-3.5 border border-slate-800/80">
-          <div className="font-semibold text-slate-300 mb-1">Заявлена несправність:</div>
+          <div className="font-semibold text-slate-300 mb-1">{tr('Заявлена несправність:', 'Reported Issue:')}</div>
           <p className="text-slate-400 leading-relaxed">{order.defectDescription}</p>
           {order.diagnosticsNotes && (
             <div className="mt-2 pt-2 border-t border-slate-800 text-amber-300/90 text-xs">
-              <b>Висновок майстра:</b> {order.diagnosticsNotes}
+              <b>{tr('Висновок майстра:', 'Technician Notes:')}</b> {order.diagnosticsNotes}
             </div>
           )}
         </div>
 
         <div className="bg-[#090D16] rounded-xl p-3.5 border border-slate-800/80 flex flex-col justify-between">
           <div>
-            <div className="font-semibold text-slate-300 mb-2">Деталізація робіт та запчастин:</div>
+            <div className="font-semibold text-slate-300 mb-2">{tr('Деталізація робіт та запчастин:', 'Works & Parts Breakdown:')}</div>
             {order.parts.length === 0 && order.services.length === 0 ? (
-              <p className="text-slate-500">Кошторис формується інженером після діагностики</p>
+              <p className="text-slate-500">{tr('Кошторис формується інженером після діагностики', 'Estimate is being prepared by the technician after diagnostics')}</p>
             ) : (
               <div className="space-y-1">
                 {order.services.map((s, idx) => (
@@ -259,7 +255,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 {order.parts.map((p, idx) => (
                   <div key={`p-${idx}`} className="flex justify-between text-slate-300">
                     <span className="truncate pr-2">
-                      📦 {p.partName} ({p.quantity} шт.)
+                      📦 {p.partName} ({p.quantity} {tr('шт.', 'pcs.')})
                     </span>
                     <span className="font-mono text-slate-200 shrink-0">
                       {p.unitPrice * p.quantity} ₴
@@ -270,7 +266,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             )}
           </div>
           <div className="mt-2 pt-2 border-t border-slate-800 flex justify-between font-bold text-white">
-            <span>Разом до сплати:</span>
+            <span>{tr('Разом до сплати:', 'Total Due:')}</span>
             <span className="font-mono text-emerald-400">{order.totalCost} ₴</span>
           </div>
         </div>
@@ -333,10 +329,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer select-none pl-2 border-l border-slate-800 transition"
                   title={
                     theme === 'light'
-                      ? lang === 'ua' ? 'Перемкнути на темну тему' : 'Switch to dark theme'
-                      : lang === 'ua' ? 'Перемкнути на світлу тему' : 'Switch to light theme'
+                      ? tr('Перемкнути на темну тему', 'Switch to dark theme')
+                      : tr('Перемкнути на світлу тему', 'Switch to light theme')
                   }
-                  aria-label={theme === 'light' ? 'Dark theme' : 'Light theme'}
+                  aria-label={theme === 'light' ? tr('Темна тема', 'Dark theme') : tr('Світла тема', 'Light theme')}
                 >
                   {theme === 'light' ? (
                     <Moon className="h-3.5 w-3.5 text-slate-700" />
@@ -352,7 +348,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   type="button"
                   onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
                   className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer select-none text-[11px] sm:text-[12px] pl-2 border-l border-slate-800 transition"
-                  title={lang === 'ua' ? 'Змінити мову' : 'Switch language'}
+                  title={tr('Змінити мову', 'Switch language')}
                 >
                   <span className="font-semibold">{lang.toUpperCase()}</span>
                   <ChevronDown className={`h-3 w-3 text-slate-400 transition-transform ${isLangDropdownOpen ? 'rotate-180' : ''}`} />
@@ -523,7 +519,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 type="button"
                 onClick={() => setIsMobileMenuOpen((prev) => !prev)}
                 className="lg:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/80 transition cursor-pointer"
-                aria-label={lang === 'ua' ? 'Відкрити меню' : 'Toggle menu'}
+                aria-label={tr('Відкрити меню', 'Toggle menu')}
                 aria-expanded={isMobileMenuOpen}
               >
                 {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -901,19 +897,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2 group-hover:text-cyan-300 transition-colors">{t.catLaptops}</h3>
                 <ul className="text-xs text-slate-400 space-y-2 mb-6">
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Чистка + термопаста' : 'Cleaning + Thermal Paste'}</span>
+                    <span>{tr('Чистка + термопаста', 'Cleaning + Thermal Paste')}</span>
                     <span className="font-semibold text-cyan-300 font-mono">{t.servicesPriceFrom} 600 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна матриці' : 'Display Replacement'}</span>
+                    <span>{tr('Заміна матриці', 'Display Replacement')}</span>
                     <span className="font-semibold text-cyan-300 font-mono">{t.servicesPriceFrom} 800 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Ремонт після залиття' : 'Liquid Damage Repair'}</span>
+                    <span>{tr('Ремонт після залиття', 'Liquid Damage Repair')}</span>
                     <span className="font-semibold text-cyan-300 font-mono">{t.servicesPriceFrom} 950 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна клавіатури' : 'Keyboard Replacement'}</span>
+                    <span>{tr('Заміна клавіатури', 'Keyboard Replacement')}</span>
                     <span className="font-semibold text-cyan-300 font-mono">{t.servicesPriceFrom} 450 ₴</span>
                   </li>
                 </ul>
@@ -934,19 +930,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2 group-hover:text-sky-300 transition-colors">{t.catSmartphones}</h3>
                 <ul className="text-xs text-slate-400 space-y-2 mb-6">
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна дисплея' : 'Screen Replacement'}</span>
+                    <span>{tr('Заміна дисплея', 'Screen Replacement')}</span>
                     <span className="font-semibold text-sky-300 font-mono">{t.servicesPriceFrom} 750 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна акумулятора' : 'Battery Replacement'}</span>
+                    <span>{tr('Заміна акумулятора', 'Battery Replacement')}</span>
                     <span className="font-semibold text-sky-300 font-mono">{t.servicesPriceFrom} 500 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? "Заміна роз'єму Type-C" : 'Type-C Port Repair'}</span>
+                    <span>{tr("Заміна роз'єму Type-C", 'Type-C Port Repair')}</span>
                     <span className="font-semibold text-sky-300 font-mono">{t.servicesPriceFrom} 450 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Ремонт динаміка / мікрофона' : 'Speaker / Mic Repair'}</span>
+                    <span>{tr('Ремонт динаміка / мікрофона', 'Speaker / Mic Repair')}</span>
                     <span className="font-semibold text-sky-300 font-mono">{t.servicesPriceFrom} 350 ₴</span>
                   </li>
                 </ul>
@@ -967,19 +963,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2 group-hover:text-blue-300 transition-colors">{t.catTablets}</h3>
                 <ul className="text-xs text-slate-400 space-y-2 mb-6">
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна сенсорного скла' : 'Touchscreen Glass'}</span>
+                    <span>{tr('Заміна сенсорного скла', 'Touchscreen Glass')}</span>
                     <span className="font-semibold text-blue-300 font-mono">{t.servicesPriceFrom} 850 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна батареї iPad/Samsung' : 'iPad/Tablet Battery'}</span>
+                    <span>{tr('Заміна батареї iPad/Samsung', 'iPad/Tablet Battery')}</span>
                     <span className="font-semibold text-blue-300 font-mono">{t.servicesPriceFrom} 900 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Прошивка / скидання' : 'Firmware & Reset'}</span>
+                    <span>{tr('Прошивка / скидання', 'Firmware & Reset')}</span>
                     <span className="font-semibold text-blue-300 font-mono">{t.servicesPriceFrom} 400 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Відновлення плати' : 'Logic Board Repair'}</span>
+                    <span>{tr('Відновлення плати', 'Logic Board Repair')}</span>
                     <span className="font-semibold text-blue-300 font-mono">{t.servicesPriceFrom} 1100 ₴</span>
                   </li>
                 </ul>
@@ -1000,19 +996,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <h3 className="text-base font-bold text-white mb-2 group-hover:text-indigo-300 transition-colors">{t.catMonitors}</h3>
                 <ul className="text-xs text-slate-400 space-y-2 mb-6">
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Діагностика материнської плати' : 'Motherboard Diagnostics'}</span>
+                    <span>{tr('Діагностика материнської плати', 'Motherboard Diagnostics')}</span>
                     <span className="font-semibold text-indigo-300 font-mono">{t.servicesPriceFrom} 400 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Ремонт блоку живлення' : 'Power Supply Repair'}</span>
+                    <span>{tr('Ремонт блоку живлення', 'Power Supply Repair')}</span>
                     <span className="font-semibold text-indigo-300 font-mono">{t.servicesPriceFrom} 650 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Складання / апгрейд ПК' : 'PC Assembly & Upgrade'}</span>
+                    <span>{tr('Складання / апгрейд ПК', 'PC Assembly & Upgrade')}</span>
                     <span className="font-semibold text-indigo-300 font-mono">{t.servicesPriceFrom} 800 ₴</span>
                   </li>
                   <li className="flex items-center justify-between">
-                    <span>{lang === 'ua' ? 'Заміна LED підсвітки' : 'LED Backlight Replacement'}</span>
+                    <span>{tr('Заміна LED підсвітки', 'LED Backlight Replacement')}</span>
                     <span className="font-semibold text-indigo-300 font-mono">{t.servicesPriceFrom} 700 ₴</span>
                   </li>
                 </ul>

@@ -1,80 +1,86 @@
+import { getCurrentLanguage } from './i18n';
+import type { Language } from './translations';
+
 export interface EventLabelStyle {
   label: string;
   tone: 'emerald' | 'rose' | 'amber' | 'purple' | 'sky' | 'slate';
 }
 
-export function describeSecurityEvent(status: string): EventLabelStyle {
+export function describeSecurityEvent(status: string, lang?: Language): EventLabelStyle {
+  const isEn = (lang ?? getCurrentLanguage()) === 'en';
+  const t = (ua: string, en: string) => (isEn ? en : ua);
+
   switch (status) {
     case 'SUCCESS':
-      return { label: 'Успішний вхід', tone: 'emerald' };
+      return { label: t('Успішний вхід', 'Successful login'), tone: 'emerald' };
     case 'SUCCESS_2FA':
-      return { label: 'Успішний вхід із 2FA', tone: 'emerald' };
+      return { label: t('Успішний вхід із 2FA', 'Successful login with 2FA'), tone: 'emerald' };
     case 'OAUTH_LOGIN':
-      return { label: 'Вхід через Google', tone: 'emerald' };
+      return { label: t('Вхід через Google', 'Google sign-in'), tone: 'emerald' };
     case 'OAUTH_REGISTER':
-      return { label: 'Реєстрація через Google', tone: 'emerald' };
+      return { label: t('Реєстрація через Google', 'Google sign-up'), tone: 'emerald' };
     case 'REGISTERED':
-      return { label: 'Реєстрація акаунта', tone: 'sky' };
+      return { label: t('Реєстрація акаунта', 'Account registered'), tone: 'sky' };
     case 'ACTIVATED':
-      return { label: 'Активація email', tone: 'emerald' };
+      return { label: t('Активація email', 'Email activated'), tone: 'emerald' };
     case 'LOGOUT':
-      return { label: 'Вихід із системи', tone: 'slate' };
+      return { label: t('Вихід із системи', 'Signed out'), tone: 'slate' };
     case 'TWO_FACTOR_REQUIRED':
-      return { label: 'Очікування 2FA', tone: 'amber' };
+      return { label: t('Очікування 2FA', '2FA required'), tone: 'amber' };
     case '2FA_QR_GENERATED':
-      return { label: 'Генерація QR-коду 2FA', tone: 'sky' };
+      return { label: t('Генерація QR-коду 2FA', '2FA QR code generated'), tone: 'sky' };
     case '2FA_ENABLED':
     case '2FA_TOGGLED':
-      return { label: '2FA увімкнено', tone: 'emerald' };
+      return { label: t('2FA увімкнено', '2FA enabled'), tone: 'emerald' };
     case '2FA_DISABLED':
-      return { label: '2FA вимкнено', tone: 'amber' };
+      return { label: t('2FA вимкнено', '2FA disabled'), tone: 'amber' };
     case 'GOOGLE_LINKED':
-      return { label: 'Google-акаунт підключено', tone: 'emerald' };
+      return { label: t('Google-акаунт підключено', 'Google account linked'), tone: 'emerald' };
     case 'GOOGLE_UNLINKED':
-      return { label: "Google-акаунт від'єднано", tone: 'amber' };
+      return { label: t("Google-акаунт від'єднано", 'Google account unlinked'), tone: 'amber' };
     case 'GOOGLE_LINK_REQUIRED':
-      return { label: 'Потрібна прив’язка Google', tone: 'amber' };
+      return { label: t('Потрібна прив’язка Google', 'Google link required'), tone: 'amber' };
     case 'SESSIONS_TERMINATED':
     case 'SESSION_TERMINATED':
-      return { label: 'Завершено активні сеанси', tone: 'sky' };
+      return { label: t('Завершено активні сеанси', 'Active sessions terminated'), tone: 'sky' };
     case 'SESSION_TERMINATE_DENIED':
-      return { label: 'Відмова завершення сеансів', tone: 'rose' };
+      return { label: t('Відмова завершення сеансів', 'Session termination denied'), tone: 'rose' };
     case 'USERNAME_CHANGED':
-      return { label: 'Змінено логін входу', tone: 'sky' };
+      return { label: t('Змінено логін входу', 'Username changed'), tone: 'sky' };
     case 'PROFILE_UPDATED':
-      return { label: 'Оновлено профіль', tone: 'slate' };
+      return { label: t('Оновлено профіль', 'Profile updated'), tone: 'slate' };
     case 'PROFILE_UPDATE_DENIED':
-      return { label: 'Відхилено зміну логіна', tone: 'rose' };
+      return { label: t('Відхилено зміну логіна', 'Username change denied'), tone: 'rose' };
     case 'PASSWORD_RESET_REQUESTED':
-      return { label: 'Запит на відновлення пароля', tone: 'amber' };
+      return { label: t('Запит на відновлення пароля', 'Password reset requested'), tone: 'amber' };
     case 'PASSWORD_RESET_2FA_REQUIRED':
-      return { label: 'Відновлення: потрібен 2FA', tone: 'amber' };
+      return { label: t('Відновлення: потрібен 2FA', 'Reset: 2FA required'), tone: 'amber' };
     case 'PASSWORD_RESET_SUCCESS':
-      return { label: 'Пароль змінено за токеном', tone: 'emerald' };
+      return { label: t('Пароль змінено за токеном', 'Password reset completed'), tone: 'emerald' };
     case 'SUPPORT_TICKET_CREATED':
-      return { label: 'Звернення в підтримку', tone: 'sky' };
+      return { label: t('Звернення в підтримку', 'Support ticket created'), tone: 'sky' };
     case 'SUPPORT_TICKET_UPDATED':
-      return { label: 'Оновлено звернення', tone: 'sky' };
+      return { label: t('Оновлено звернення', 'Support ticket updated'), tone: 'sky' };
     case 'SUPPORT_REPLY_SENT':
-      return { label: 'Відповідь підтримки на Email', tone: 'emerald' };
+      return { label: t('Відповідь підтримки на Email', 'Support reply emailed'), tone: 'emerald' };
     case 'ACTIVATION_REQUIRED':
-      return { label: 'Вхід до активації email', tone: 'amber' };
+      return { label: t('Вхід до активації email', 'Login before email activation'), tone: 'amber' };
     case 'FAILED_CAPTCHA':
-      return { label: 'CAPTCHA відхилено', tone: 'rose' };
+      return { label: t('CAPTCHA відхилено', 'CAPTCHA rejected'), tone: 'rose' };
     case 'FAILED_BAD_PASSWORD':
     case 'FAILED_BAD_USERNAME':
-      return { label: 'Невдала спроба входу', tone: 'rose' };
+      return { label: t('Невдала спроба входу', 'Failed login attempt'), tone: 'rose' };
     case 'FAILED_BAD_2FA':
-      return { label: 'Невірний код 2FA', tone: 'rose' };
+      return { label: t('Невірний код 2FA', 'Invalid 2FA code'), tone: 'rose' };
     case 'ACCOUNT_LOCKED':
     case 'OAUTH_BLOCKED':
-      return { label: 'Вхід заблоковано (Brute Force)', tone: 'purple' };
+      return { label: t('Вхід заблоковано (Brute Force)', 'Login locked (Brute Force)'), tone: 'purple' };
     case 'BLOCKED_BY_ADMIN':
-      return { label: 'Заблоковано адміністратором', tone: 'purple' };
+      return { label: t('Заблоковано адміністратором', 'Blocked by administrator'), tone: 'purple' };
     case 'UNBLOCKED_BY_ADMIN':
-      return { label: 'Розблоковано адміністратором', tone: 'emerald' };
+      return { label: t('Розблоковано адміністратором', 'Unblocked by administrator'), tone: 'emerald' };
     case 'USER_DELETED_BY_ADMIN':
-      return { label: 'Акаунт видалено адміном', tone: 'rose' };
+      return { label: t('Акаунт видалено адміном', 'Account deleted by admin'), tone: 'rose' };
     default:
       return { label: status, tone: 'slate' };
   }

@@ -21,6 +21,7 @@ import {
 import { api } from '../services/api';
 import type { SecurityAuditLog, StaffMember, SentEmailLogItem, SupportTicketItem, AuthUser } from '../types';
 import { describeSecurityEvent, getToneBadgeClasses, formatUtcTimestamp } from '../utils/securityLabels';
+import { useLanguage, getRoleLabel } from '../utils/i18n';
 
 interface SecurityAuditViewProps {
   currentUser?: AuthUser | null;
@@ -29,6 +30,7 @@ interface SecurityAuditViewProps {
 type TabType = 'users' | 'two_factor' | 'audit' | 'emails' | 'support';
 
 export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUser }) => {
+  const { lang, tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('users');
   const [logs, setLogs] = useState<SecurityAuditLog[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -82,7 +84,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
         }
       }
     } catch {
-      setActionMessage({ text: 'Не вдалося завантажити всі дані безпеки', isError: true });
+      setActionMessage({ text: tr('Не вдалося завантажити всі дані безпеки', 'Failed to load all security data'), isError: true });
     } finally {
       setIsLoading(false);
     }
@@ -91,20 +93,32 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
   const handleLock = async (id: number, username: string) => {
     try {
       await api.lockUser(id);
-      setActionMessage({ text: `Користувача ${username} успішно заблоковано`, isError: false });
+      setActionMessage({
+        text: tr(`Користувача ${username} успішно заблоковано`, `User ${username} has been locked`),
+        isError: false
+      });
       loadAllData();
     } catch (err: any) {
-      setActionMessage({ text: err?.message || `Помилка блокування ${username}`, isError: true });
+      setActionMessage({
+        text: err?.message || tr(`Помилка блокування ${username}`, `Failed to lock ${username}`),
+        isError: true
+      });
     }
   };
 
   const handleUnlock = async (id: number, username: string) => {
     try {
       await api.unlockUser(id);
-      setActionMessage({ text: `Користувача ${username} успішно розблоковано`, isError: false });
+      setActionMessage({
+        text: tr(`Користувача ${username} успішно розблоковано`, `User ${username} has been unlocked`),
+        isError: false
+      });
       loadAllData();
     } catch (err: any) {
-      setActionMessage({ text: err?.message || `Помилка розблокування ${username}`, isError: true });
+      setActionMessage({
+        text: err?.message || tr(`Помилка розблокування ${username}`, `Failed to unlock ${username}`),
+        isError: true
+      });
     }
   };
 
@@ -114,14 +128,19 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
     setIsDeleting(true);
     setActionMessage(null);
     try {
-      await api.deleteUserByAdmin(userToDelete.id, confirmIdentifier.trim(), confirmKeyword.trim());
-      setActionMessage({ text: `Користувача ${userToDelete.username} успішно видалено`, isError: false });
+      const normalizedKeyword =
+        confirmKeyword.trim() === 'DELETE' ? 'ВИДАЛИТИ' : confirmKeyword.trim();
+      await api.deleteUserByAdmin(userToDelete.id, confirmIdentifier.trim(), normalizedKeyword);
+      setActionMessage({
+        text: tr(`Користувача ${userToDelete.username} успішно видалено`, `User ${userToDelete.username} has been deleted`),
+        isError: false
+      });
       setUserToDelete(null);
       setConfirmIdentifier('');
       setConfirmKeyword('');
       loadAllData();
     } catch (err: any) {
-      setActionMessage({ text: err.message || 'Не вдалося видалити користувача', isError: true });
+      setActionMessage({ text: err.message || tr('Не вдалося видалити користувача', 'Failed to delete user'), isError: true });
     } finally {
       setIsDeleting(false);
     }
@@ -146,14 +165,20 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
       });
       setSelectedTicket(updated);
       setActionMessage({
-        text: `Звернення #${selectedTicket.id} успішно оновлено! ${
-          adminReply.trim() ? 'Відповідь надіслано на email ' + updated.email : ''
-        }`,
+        text: adminReply.trim()
+          ? tr(
+              `Звернення #${selectedTicket.id} успішно оновлено! Відповідь надіслано на email ${updated.email}`,
+              `Ticket #${selectedTicket.id} updated successfully! Reply sent to ${updated.email}`
+            )
+          : tr(
+              `Звернення #${selectedTicket.id} успішно оновлено!`,
+              `Ticket #${selectedTicket.id} updated successfully!`
+            ),
         isError: false
       });
       loadAllData();
     } catch (err: any) {
-      setActionMessage({ text: err.message || 'Помилка оновлення звернення', isError: true });
+      setActionMessage({ text: err.message || tr('Помилка оновлення звернення', 'Failed to update ticket'), isError: true });
     } finally {
       setIsUpdatingTicket(false);
     }
@@ -204,10 +229,18 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-blue-400" />
-            <span>Панель безпеки, сеансів та аудиту (Security Operations Center)</span>
+            <span>
+              {tr(
+                'Панель безпеки, сеансів та аудиту (Security Operations Center)',
+                'Security, Sessions & Audit Panel (Security Operations Center)'
+              )}
+            </span>
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            Моніторинг сеансів, журналювання IP-адрес дій vs власника, захист від Brute Force та обробка інцидентів
+            {tr(
+              'Моніторинг сеансів, журналювання IP-адрес дій vs власника, захист від Brute Force та обробка інцидентів',
+              'Session monitoring, action vs. owner IP logging, Brute Force protection, and incident handling'
+            )}
           </p>
         </div>
 
@@ -217,7 +250,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold shadow transition disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-blue-400' : ''}`} />
-          <span>Оновити дані</span>
+          <span>{tr('Оновити дані', 'Refresh Data')}</span>
         </button>
       </div>
 
@@ -245,8 +278,8 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           </div>
           <div>
             <div className="text-2xl font-black text-white">{totalAccounts}</div>
-            <div className="text-xs font-semibold text-slate-300">Усього акаунтів</div>
-            <div className="text-[11px] text-slate-400">Облікові записи в базі</div>
+            <div className="text-xs font-semibold text-slate-300">{tr('Усього акаунтів', 'Total Accounts')}</div>
+            <div className="text-[11px] text-slate-400">{tr('Облікові записи в базі', 'Accounts in database')}</div>
           </div>
         </div>
 
@@ -256,8 +289,8 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           </div>
           <div>
             <div className="text-2xl font-black text-emerald-400">{activatedEmails}</div>
-            <div className="text-xs font-semibold text-slate-300">Активовані Email</div>
-            <div className="text-[11px] text-slate-400">Підтверджені адреси</div>
+            <div className="text-xs font-semibold text-slate-300">{tr('Активовані Email', 'Verified Emails')}</div>
+            <div className="text-[11px] text-slate-400">{tr('Підтверджені адреси', 'Confirmed addresses')}</div>
           </div>
         </div>
 
@@ -267,8 +300,8 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           </div>
           <div>
             <div className="text-2xl font-black text-purple-400">{lockedAccounts}</div>
-            <div className="text-xs font-semibold text-slate-300">Заблоковані</div>
-            <div className="text-[11px] text-slate-400">Brute Force або адмін</div>
+            <div className="text-xs font-semibold text-slate-300">{tr('Заблоковані', 'Locked')}</div>
+            <div className="text-[11px] text-slate-400">{tr('Brute Force або адмін', 'Brute Force or admin')}</div>
           </div>
         </div>
 
@@ -278,8 +311,8 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           </div>
           <div>
             <div className="text-2xl font-black text-amber-400">{twoFactorAccounts}</div>
-            <div className="text-xs font-semibold text-slate-300">Захищені 2FA</div>
-            <div className="text-[11px] text-slate-400">TOTP або Email OTP</div>
+            <div className="text-xs font-semibold text-slate-300">{tr('Захищені 2FA', '2FA Protected')}</div>
+            <div className="text-[11px] text-slate-400">{tr('TOTP або Email OTP', 'TOTP or Email OTP')}</div>
           </div>
         </div>
       </div>
@@ -295,7 +328,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           }`}
         >
           <Users className="w-4 h-4" />
-          Користувачі ({staff.length})
+          {tr('Користувачі', 'Users')} ({staff.length})
         </button>
 
         <button
@@ -307,7 +340,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           }`}
         >
           <KeyRound className="w-4 h-4" />
-          Захищені 2FA ({twoFactorAccounts})
+          {tr('Захищені 2FA', '2FA Protected')} ({twoFactorAccounts})
         </button>
 
         <button
@@ -319,7 +352,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           }`}
         >
           <FileText className="w-4 h-4" />
-          Журнал аудиту ({logs.length})
+          {tr('Журнал аудиту', 'Audit Log')} ({logs.length})
         </button>
 
         <button
@@ -331,7 +364,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           }`}
         >
           <Mail className="w-4 h-4" />
-          Надіслані листи ({emailLogs.length})
+          {tr('Надіслані листи', 'Sent Emails')} ({emailLogs.length})
         </button>
 
         <button
@@ -343,7 +376,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           }`}
         >
           <LifeBuoy className="w-4 h-4" />
-          Підтримка ({tickets.length})
+          {tr('Підтримка', 'Support')} ({tickets.length})
         </button>
       </div>
 
@@ -353,9 +386,12 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow">
             <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white">Облікові записи системи</h3>
+                <h3 className="text-sm font-bold text-white">{tr('Облікові записи системи', 'System Accounts')}</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Керування статусом блокування, перевірка 2FA та безпечне подвійне підтвердження видалення
+                  {tr(
+                    'Керування статусом блокування, перевірка 2FA та безпечне подвійне підтвердження видалення',
+                    'Manage lock status, verify 2FA, and perform secure double-confirmed account deletion'
+                  )}
                 </p>
               </div>
             </div>
@@ -365,15 +401,15 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 <thead>
                   <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 text-[11px]">
                     <th className="py-3 px-4 font-semibold">#ID</th>
-                    <th className="py-3 px-4 font-semibold">Логін / ПІБ</th>
-                    <th className="py-3 px-4 font-semibold">Роль</th>
-                    <th className="py-3 px-4 font-semibold">Email / Статус</th>
-                    <th className="py-3 px-4 font-semibold">Вхід</th>
-                    <th className="py-3 px-4 font-semibold">2FA Метод</th>
-                    <th className="py-3 px-4 font-semibold">Помилок</th>
-                    <th className="py-3 px-4 font-semibold">Останній IP</th>
-                    <th className="py-3 px-4 font-semibold">Статус</th>
-                    <th className="py-3 px-4 font-semibold text-right">Дії</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Логін / ПІБ', 'Username / Full Name')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Роль', 'Role')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Email / Статус', 'Email / Status')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Вхід', 'Sign-in')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('2FA Метод', '2FA Method')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Помилок', 'Failures')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Останній IP', 'Last IP')}</th>
+                    <th className="py-3 px-4 font-semibold">{tr('Статус', 'Status')}</th>
+                    <th className="py-3 px-4 font-semibold text-right">{tr('Дії', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 text-slate-300">
@@ -387,7 +423,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                             {u.username}
                             {isSelf && (
                               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40">
-                                Поточний сеанс
+                                {tr('Поточний сеанс', 'Current session')}
                               </span>
                             )}
                           </div>
@@ -395,18 +431,18 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                         </td>
                         <td className="py-3 px-4">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                            {u.role.replace('ROLE_', '')}
+                            {getRoleLabel(u.role, lang)}
                           </span>
                         </td>
                         <td className="py-3 px-4">
                           <div className="text-[11px] text-slate-200">{u.email || '—'}</div>
                           {u.emailVerified !== false ? (
                             <span className="text-[10px] text-emerald-400 flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" /> Активовано
+                              <CheckCircle2 className="w-3 h-3" /> {tr('Активовано', 'Activated')}
                             </span>
                           ) : (
                             <span className="text-[10px] text-amber-400 flex items-center gap-1">
-                              <AlertTriangle className="w-3 h-3" /> Очікує підтвердження
+                              <AlertTriangle className="w-3 h-3" /> {tr('Очікує підтвердження', 'Pending verification')}
                             </span>
                           )}
                         </td>
@@ -414,9 +450,9 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                           {u.authProvider === 'GOOGLE' ? (
                             <span className="text-blue-400 font-semibold">Google</span>
                           ) : u.authProvider === 'LOCAL+GOOGLE' ? (
-                            <span className="text-purple-400 font-semibold">Пароль+Google</span>
+                            <span className="text-purple-400 font-semibold">{tr('Пароль+Google', 'Password+Google')}</span>
                           ) : (
-                            <span className="text-slate-300">Пароль</span>
+                            <span className="text-slate-300">{tr('Пароль', 'Password')}</span>
                           )}
                         </td>
                         <td className="py-3 px-4">
@@ -425,7 +461,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                               {u.twoFactorMethod === 'TOTP' ? 'TOTP QR' : 'Email OTP'}
                             </span>
                           ) : (
-                            <span className="text-slate-500 text-[11px]">Вимкнено</span>
+                            <span className="text-slate-500 text-[11px]">{tr('Вимкнено', 'Disabled')}</span>
                           )}
                         </td>
                         <td className="py-3 px-4">
@@ -447,11 +483,11 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                         <td className="py-3 px-4">
                           {u.isLocked ? (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40 flex items-center gap-1 w-fit">
-                              <Lock className="w-3 h-3" /> Заблоковано
+                              <Lock className="w-3 h-3" /> {tr('Заблоковано', 'Locked')}
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 w-fit">
-                              <ShieldCheck className="w-3 h-3" /> Активний
+                              <ShieldCheck className="w-3 h-3" /> {tr('Активний', 'Active')}
                             </span>
                           )}
                         </td>
@@ -463,7 +499,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                                   <button
                                     onClick={() => handleUnlock(u.id, u.username)}
                                     className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors"
-                                    title="Розблокувати акаунт"
+                                    title={tr('Розблокувати акаунт', 'Unlock account')}
                                   >
                                     <Unlock className="w-3.5 h-3.5" />
                                   </button>
@@ -471,7 +507,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                                   <button
                                     onClick={() => handleLock(u.id, u.username)}
                                     className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
-                                    title="Заблокувати акаунт"
+                                    title={tr('Заблокувати акаунт', 'Lock account')}
                                   >
                                     <Lock className="w-3.5 h-3.5" />
                                   </button>
@@ -484,7 +520,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                                     setConfirmKeyword('');
                                   }}
                                   className="p-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-colors"
-                                  title="Видалити акаунт (подвійне підтвердження)"
+                                  title={tr('Видалити акаунт (подвійне підтвердження)', 'Delete account (double confirmation)')}
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -504,22 +540,22 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
             <h4 className="text-xs font-bold text-white flex items-center gap-2">
               <Clock className="w-4 h-4 text-blue-400" />
-              Останні 10 подій безпеки
+              {tr('Останні 10 подій безпеки', 'Last 10 Security Events')}
             </h4>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="text-slate-400 text-[11px] border-b border-slate-800">
-                    <th className="py-2 px-3">Час</th>
-                    <th className="py-2 px-3">Подія</th>
-                    <th className="py-2 px-3">Акаунт</th>
-                    <th className="py-2 px-3">IP дії</th>
-                    <th className="py-2 px-3">Деталі</th>
+                    <th className="py-2 px-3">{tr('Час', 'Time')}</th>
+                    <th className="py-2 px-3">{tr('Подія', 'Event')}</th>
+                    <th className="py-2 px-3">{tr('Акаунт', 'Account')}</th>
+                    <th className="py-2 px-3">{tr('IP дії', 'Action IP')}</th>
+                    <th className="py-2 px-3">{tr('Деталі', 'Details')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 text-slate-300">
                   {logs.slice(0, 10).map((l) => {
-                    const meta = describeSecurityEvent(l.status);
+                    const meta = describeSecurityEvent(l.status, lang);
                     const badgeClass = getToneBadgeClasses(meta.tone);
                     return (
                       <tr key={l.id}>
@@ -549,10 +585,13 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-amber-400" />
-                Акаунти із захистом двофакторної автентифікації ({twoFactorStaff.length})
+                {tr('Акаунти із захистом двофакторної автентифікації', 'Accounts Protected by Two-Factor Authentication')} ({twoFactorStaff.length})
               </h3>
               <p className="text-xs text-slate-400 mt-1">
-                Перелік співробітників та користувачів із активованим другим фактором (TOTP / Email)
+                {tr(
+                  'Перелік співробітників та користувачів із активованим другим фактором (TOTP / Email)',
+                  'List of staff and users with an active second factor (TOTP / Email)'
+                )}
               </p>
             </div>
           </div>
@@ -562,13 +601,13 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 text-[11px]">
                   <th className="py-3 px-4 font-semibold">#ID</th>
-                  <th className="py-3 px-4 font-semibold">Логін</th>
-                  <th className="py-3 px-4 font-semibold">ПІБ</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Логін', 'Username')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('ПІБ', 'Full Name')}</th>
                   <th className="py-3 px-4 font-semibold">Email</th>
-                  <th className="py-3 px-4 font-semibold">Роль</th>
-                  <th className="py-3 px-4 font-semibold">Метод 2FA</th>
-                  <th className="py-3 px-4 font-semibold">Останній IP</th>
-                  <th className="py-3 px-4 font-semibold">Останній вхід</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Роль', 'Role')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Метод 2FA', '2FA Method')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Останній IP', 'Last IP')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Останній вхід', 'Last Login')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70 text-slate-300">
@@ -580,12 +619,14 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     <td className="py-3 px-4 text-slate-300">{u.email}</td>
                     <td className="py-3 px-4">
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-                        {u.role.replace('ROLE_', '')}
+                        {getRoleLabel(u.role, lang)}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                        {u.twoFactorMethod === 'TOTP' ? 'Google Authenticator (RFC 6238)' : 'Одноразовий Email OTP'}
+                        {u.twoFactorMethod === 'TOTP'
+                          ? 'Google Authenticator (RFC 6238)'
+                          : tr('Одноразовий Email OTP', 'One-time Email OTP')}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-300">{u.lastLoginIp || '—'}</td>
@@ -595,7 +636,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 {twoFactorStaff.length === 0 && (
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-xs text-slate-500">
-                      Немає акаунтів з увімкненим 2FA
+                      {tr('Немає акаунтів з увімкненим 2FA', 'No accounts with 2FA enabled')}
                     </td>
                   </tr>
                 )}
@@ -614,7 +655,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
-                placeholder="Пошук за логіном, актором, IP або деталями..."
+                placeholder={tr('Пошук за логіном, актором, IP або деталями...', 'Search by username, actor, IP, or details...')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
@@ -630,7 +671,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                Всі ({logs.length})
+                {tr('Всі', 'All')} ({logs.length})
               </button>
               <button
                 onClick={() => setStatusFilter('SUCCESS_GROUP')}
@@ -640,7 +681,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                Успішні
+                {tr('Успішні', 'Successful')}
               </button>
               <button
                 onClick={() => setStatusFilter('FAILED_GROUP')}
@@ -650,7 +691,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                Невдалі
+                {tr('Невдалі', 'Failed')}
               </button>
               <button
                 onClick={() => setStatusFilter('LOCKED_GROUP')}
@@ -660,7 +701,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                Блокування
+                {tr('Блокування', 'Locks')}
               </button>
               <button
                 onClick={() => setStatusFilter('2FA_GROUP')}
@@ -680,7 +721,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     : 'bg-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
-                Сеанси
+                {tr('Сеанси', 'Sessions')}
               </button>
             </div>
           </div>
@@ -689,19 +730,19 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 text-[11px]">
-                  <th className="py-3 px-3 font-semibold">Час (UTC)</th>
-                  <th className="py-3 px-3 font-semibold">Подія</th>
-                  <th className="py-3 px-3 font-semibold">Хто виконав</th>
-                  <th className="py-3 px-3 font-semibold">Акаунт</th>
-                  <th className="py-3 px-3 font-semibold">IP власника</th>
-                  <th className="py-3 px-3 font-semibold">IP дії</th>
-                  <th className="py-3 px-3 font-semibold">Пристрій</th>
-                  <th className="py-3 px-3 font-semibold">Деталі</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Час (UTC)', 'Time (UTC)')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Подія', 'Event')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Хто виконав', 'Actor')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Акаунт', 'Account')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('IP власника', 'Owner IP')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('IP дії', 'Action IP')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Пристрій', 'Device')}</th>
+                  <th className="py-3 px-3 font-semibold">{tr('Деталі', 'Details')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-300">
                 {filteredLogs.map((log) => {
-                  const meta = describeSecurityEvent(log.status);
+                  const meta = describeSecurityEvent(log.status, lang);
                   const badgeClass = getToneBadgeClasses(meta.tone);
                   return (
                     <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
@@ -735,7 +776,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 {filteredLogs.length === 0 && (
                   <tr>
                     <td colSpan={8} className="py-8 text-center text-xs text-slate-500">
-                      Не знайдено записів аудиту за вказаними фільтрами
+                      {tr('Не знайдено записів аудиту за вказаними фільтрами', 'No audit entries found matching the selected filters')}
                     </td>
                   </tr>
                 )}
@@ -752,10 +793,13 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Mail className="w-4 h-4 text-blue-400" />
-                Журнал надісланих email-повідомлень (DB & Gmail SMTP)
+                {tr('Журнал надісланих email-повідомлень (DB & Gmail SMTP)', 'Sent Email Log (DB & Gmail SMTP)')}
               </h3>
               <p className="text-xs text-slate-400 mt-1">
-                Історія відправки листів активації, сповіщень про Brute Force, кодів 2FA та відповідей служби підтримки
+                {tr(
+                  'Історія відправки листів активації, сповіщень про Brute Force, кодів 2FA та відповідей служби підтримки',
+                  'History of activation emails, Brute Force alerts, 2FA codes, and support replies'
+                )}
               </p>
             </div>
           </div>
@@ -764,12 +808,12 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 text-[11px]">
-                  <th className="py-3 px-4 font-semibold">Час (UTC)</th>
-                  <th className="py-3 px-4 font-semibold">Отримувач</th>
-                  <th className="py-3 px-4 font-semibold">Акаунт</th>
-                  <th className="py-3 px-4 font-semibold">Тема листа</th>
-                  <th className="py-3 px-4 font-semibold">Тип</th>
-                  <th className="py-3 px-4 font-semibold">Статус доставки</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Час (UTC)', 'Time (UTC)')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Отримувач', 'Recipient')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Акаунт', 'Account')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Тема листа', 'Subject')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Тип', 'Type')}</th>
+                  <th className="py-3 px-4 font-semibold">{tr('Статус доставки', 'Delivery Status')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-300">
@@ -789,19 +833,19 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     <td className="py-2.5 px-4">
                       {m.deliveryStatus === 'SENT_API' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                          Brevo API (Доставлено)
+                          {tr('Brevo API (Доставлено)', 'Brevo API (Delivered)')}
                         </span>
                       ) : m.deliveryStatus === 'SENT_SMTP' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                          Gmail SMTP (Доставлено)
+                          {tr('Gmail SMTP (Доставлено)', 'Gmail SMTP (Delivered)')}
                         </span>
                       ) : m.deliveryStatus === 'LOCAL_LOG' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-                          Локальний журнал
+                          {tr('Локальний журнал', 'Local Log')}
                         </span>
                       ) : (
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                          Помилка відправки
+                          {tr('Помилка відправки', 'Delivery Failed')}
                         </span>
                       )}
                     </td>
@@ -810,7 +854,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 {emailLogs.length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
-                      Журнал відправлених листів порожній
+                      {tr('Журнал відправлених листів порожній', 'Sent email log is empty')}
                     </td>
                   </tr>
                 )}
@@ -828,7 +872,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <LifeBuoy className="w-4 h-4 text-blue-400" />
-                Звернення користувачів ({tickets.length})
+                {tr('Звернення користувачів', 'User Tickets')} ({tickets.length})
               </h3>
             </div>
 
@@ -858,7 +902,11 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                             : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
                         }`}
                       >
-                        {t.status === 'NEW' ? 'Нове' : t.status === 'IN_PROGRESS' ? 'В обробці' : 'Вирішено'}
+                        {t.status === 'NEW'
+                          ? tr('Нове', 'New')
+                          : t.status === 'IN_PROGRESS'
+                          ? tr('В обробці', 'In Progress')
+                          : tr('Вирішено', 'Resolved')}
                       </span>
                     </div>
 
@@ -874,7 +922,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
               })}
               {tickets.length === 0 && (
                 <div className="text-center py-10 text-xs text-slate-500">
-                  Звернень до служби безпеки наразі немає
+                  {tr('Звернень до служби безпеки наразі немає', 'No security support tickets yet')}
                 </div>
               )}
             </div>
@@ -887,7 +935,9 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 {/* Header */}
                 <div className="border-b border-slate-800 pb-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono text-blue-400 font-bold">Звернення #{selectedTicket.id}</span>
+                    <span className="text-xs font-mono text-blue-400 font-bold">
+                      {tr('Звернення', 'Ticket')} #{selectedTicket.id}
+                    </span>
                     <span className="text-xs text-slate-400">{formatUtcTimestamp(selectedTicket.createdAt)}</span>
                   </div>
                   <h3 className="text-base font-bold text-white mt-1">{selectedTicket.subject}</h3>
@@ -897,12 +947,12 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     </span>
                     {selectedTicket.username && (
                       <span>
-                        Логін: <strong className="text-blue-300">@{selectedTicket.username}</strong>
+                        {tr('Логін:', 'Username:')} <strong className="text-blue-300">@{selectedTicket.username}</strong>
                       </span>
                     )}
                     {selectedTicket.ipAddress && (
                       <span>
-                        IP відправника: <code className="text-slate-300 font-mono">{selectedTicket.ipAddress}</code>
+                        {tr('IP відправника:', 'Sender IP:')} <code className="text-slate-300 font-mono">{selectedTicket.ipAddress}</code>
                       </span>
                     )}
                   </div>
@@ -919,41 +969,41 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     <div className="flex items-center justify-between">
                       <div className="text-xs font-bold text-blue-300 flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-blue-400" />
-                        Пов'язаний обліковий запис (Розслідування інциденту)
+                        {tr("Пов'язаний обліковий запис (Розслідування інциденту)", 'Linked Account (Incident Investigation)')}
                       </div>
                       {selectedTicket.linkedUser.isLocked && (
                         <button
                           onClick={() => handleUnlock(selectedTicket.linkedUser!.id, selectedTicket.linkedUser!.username)}
                           className="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1.5 shadow"
                         >
-                          <Unlock className="w-3.5 h-3.5" /> Розблокувати акаунт
+                          <Unlock className="w-3.5 h-3.5" /> {tr('Розблокувати акаунт', 'Unlock Account')}
                         </button>
                       )}
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                       <div className="p-2 rounded-lg bg-slate-900/60 border border-slate-800">
-                        <div className="text-[10px] text-slate-400">ПІБ</div>
+                        <div className="text-[10px] text-slate-400">{tr('ПІБ', 'Full Name')}</div>
                         <div className="font-semibold text-white truncate">{selectedTicket.linkedUser.fullName}</div>
                       </div>
                       <div className="p-2 rounded-lg bg-slate-900/60 border border-slate-800">
-                        <div className="text-[10px] text-slate-400">Невдалі спроби</div>
+                        <div className="text-[10px] text-slate-400">{tr('Невдалі спроби', 'Failed Attempts')}</div>
                         <div className="font-semibold text-amber-300">
                           {selectedTicket.linkedUser.failedLoginAttempts || 0}/5
                         </div>
                       </div>
                       <div className="p-2 rounded-lg bg-slate-900/60 border border-slate-800">
-                        <div className="text-[10px] text-slate-400">Статус акаунта</div>
+                        <div className="text-[10px] text-slate-400">{tr('Статус акаунта', 'Account Status')}</div>
                         <div className="font-semibold">
                           {selectedTicket.linkedUser.isLocked ? (
-                            <span className="text-rose-400">Заблоковано</span>
+                            <span className="text-rose-400">{tr('Заблоковано', 'Locked')}</span>
                           ) : (
-                            <span className="text-emerald-400">Активний</span>
+                            <span className="text-emerald-400">{tr('Активний', 'Active')}</span>
                           )}
                         </div>
                       </div>
                       <div className="p-2 rounded-lg bg-slate-900/60 border border-slate-800">
-                        <div className="text-[10px] text-slate-400">Останній IP</div>
+                        <div className="text-[10px] text-slate-400">{tr('Останній IP', 'Last IP')}</div>
                         <div className="font-mono text-[11px] text-slate-300">
                           {selectedTicket.linkedUser.lastLoginIp || '—'}
                         </div>
@@ -967,23 +1017,26 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                   <div className="space-y-2">
                     <div className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-blue-400" />
-                      Останні спроби входу та події акаунта:
+                      {tr('Останні спроби входу та події акаунта:', 'Recent login attempts and account events:')}
                     </div>
                     <div className="max-h-36 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950/40 text-[11px]">
                       <table className="w-full text-left">
                         <tbody className="divide-y divide-slate-800/50 text-slate-300">
-                          {selectedTicket.recentEvents.map((ev) => (
-                            <tr key={ev.id} className="hover:bg-slate-800/20">
-                              <td className="py-1.5 px-3 font-mono text-[10px] text-slate-400">
-                                {formatUtcTimestamp(ev.attemptTime)}
-                              </td>
-                              <td className="py-1.5 px-3">
-                                <span className="font-semibold text-white">{ev.status}</span>
-                              </td>
-                              <td className="py-1.5 px-3 font-mono text-blue-300">{ev.ipAddress}</td>
-                              <td className="py-1.5 px-3 text-slate-400 truncate max-w-xs">{ev.details}</td>
-                            </tr>
-                          ))}
+                          {selectedTicket.recentEvents.map((ev) => {
+                            const meta = describeSecurityEvent(ev.status, lang);
+                            return (
+                              <tr key={ev.id} className="hover:bg-slate-800/20">
+                                <td className="py-1.5 px-3 font-mono text-[10px] text-slate-400">
+                                  {formatUtcTimestamp(ev.attemptTime)}
+                                </td>
+                                <td className="py-1.5 px-3">
+                                  <span className="font-semibold text-white">{meta.label}</span>
+                                </td>
+                                <td className="py-1.5 px-3 font-mono text-blue-300">{ev.ipAddress}</td>
+                                <td className="py-1.5 px-3 text-slate-400 truncate max-w-xs">{ev.details}</td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -994,27 +1047,29 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 <div className="space-y-4 pt-3 border-t border-slate-800">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-300 mb-1">Статус розгляду</label>
+                      <label className="block text-xs font-semibold text-slate-300 mb-1">
+                        {tr('Статус розгляду', 'Review Status')}
+                      </label>
                       <select
                         value={ticketStatus}
                         onChange={(e) => setTicketStatus(e.target.value)}
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
                       >
-                        <option value="NEW">Нове (NEW)</option>
-                        <option value="IN_PROGRESS">В обробці (IN_PROGRESS)</option>
-                        <option value="RESOLVED">Вирішено (RESOLVED)</option>
+                        <option value="NEW">{tr('Нове (NEW)', 'New (NEW)')}</option>
+                        <option value="IN_PROGRESS">{tr('В обробці (IN_PROGRESS)', 'In Progress (IN_PROGRESS)')}</option>
+                        <option value="RESOLVED">{tr('Вирішено (RESOLVED)', 'Resolved (RESOLVED)')}</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-slate-300 mb-1">
-                        Внутрішня примітка адміна
+                        {tr('Внутрішня примітка адміна', 'Internal Admin Note')}
                       </label>
                       <input
                         type="text"
                         value={adminNote}
                         onChange={(e) => setAdminNote(e.target.value)}
-                        placeholder="Коментар для команди підтримки..."
+                        placeholder={tr('Коментар для команди підтримки...', 'Comment for the support team...')}
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
                       />
                     </div>
@@ -1022,14 +1077,19 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center justify-between">
-                      <span>Відповідь користувачу на Email (Gmail SMTP)</span>
-                      <span className="text-[10px] text-slate-400">Буде надіслано реальний лист</span>
+                      <span>{tr('Відповідь користувачу на Email (Gmail SMTP)', 'Reply to User via Email (Gmail SMTP)')}</span>
+                      <span className="text-[10px] text-slate-400">
+                        {tr('Буде надіслано реальний лист', 'A real email will be sent')}
+                      </span>
                     </label>
                     <textarea
                       rows={3}
                       value={adminReply}
                       onChange={(e) => setAdminReply(e.target.value)}
-                      placeholder="Доброго дня! Ваш акаунт було перевірено та розблоковано. Рекомендуємо змінити пароль..."
+                      placeholder={tr(
+                        'Доброго дня! Ваш акаунт було перевірено та розблоковано. Рекомендуємо змінити пароль...',
+                        'Hello! Your account has been verified and unlocked. We recommend changing your password...'
+                      )}
                       className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs focus:outline-none focus:border-blue-500"
                     />
                   </div>
@@ -1041,7 +1101,9 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                       className="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-2 transition-colors shadow-lg shadow-blue-500/20 disabled:opacity-50"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      {isUpdatingTicket ? 'Збереження та відправка...' : 'Зберегти та надіслати відповідь'}
+                      {isUpdatingTicket
+                        ? tr('Збереження та відправка...', 'Saving and sending...')
+                        : tr('Зберегти та надіслати відповідь', 'Save & Send Reply')}
                     </button>
                   </div>
                 </div>
@@ -1049,9 +1111,14 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
             ) : (
               <div className="py-24 text-center space-y-2">
                 <LifeBuoy className="w-10 h-10 text-slate-600 mx-auto" />
-                <div className="text-sm font-semibold text-slate-300">Оберіть звернення зі списку зліва</div>
+                <div className="text-sm font-semibold text-slate-300">
+                  {tr('Оберіть звернення зі списку зліва', 'Select a ticket from the list on the left')}
+                </div>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                  Тут відобразяться деталі запиту, дані розслідування пов'язаного акаунта та форма відповіді через Gmail SMTP.
+                  {tr(
+                    "Тут відобразяться деталі запиту, дані розслідування пов'язаного акаунта та форма відповіді через Gmail SMTP.",
+                    'Request details, linked account investigation data, and the Gmail SMTP reply form will appear here.'
+                  )}
                 </p>
               </div>
             )}
@@ -1068,20 +1135,25 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Видалення облікового запису</h3>
-                <p className="text-xs text-rose-300/90">Незворотна операція безпеки</p>
+                <h3 className="text-base font-bold text-white">{tr('Видалення облікового запису', 'Delete Account')}</h3>
+                <p className="text-xs text-rose-300/90">{tr('Незворотна операція безпеки', 'Irreversible security operation')}</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Ви збираєтесь повністю видалити акаунт <strong>{userToDelete.username}</strong> ({userToDelete.email}).
-              Для підтвердження дії введіть точний email або логін користувача, а також слово <strong>ВИДАЛИТИ</strong>.
+              {tr('Ви збираєтесь повністю видалити акаунт ', 'You are about to permanently delete the account ')}
+              <strong>{userToDelete.username}</strong> ({userToDelete.email}).{' '}
+              {tr(
+                'Для підтвердження дії введіть точний email або логін користувача, а також слово ',
+                'To confirm this action, enter the exact email or username of the user and type '
+              )}
+              <strong>{tr('ВИДАЛИТИ', 'DELETE')}</strong>.
             </p>
 
             <form onSubmit={handleConfirmDelete} className="space-y-3 pt-1">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                  1. Введіть email або логін ({userToDelete.email || userToDelete.username}):
+                  {tr('1. Введіть email або логін', '1. Enter email or username')} ({userToDelete.email || userToDelete.username}):
                 </label>
                 <input
                   type="text"
@@ -1094,13 +1166,15 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
 
               <div>
                 <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                  2. Введіть слово <span className="text-rose-400 font-bold">ВИДАЛИТИ</span> великими літерами:
+                  {tr('2. Введіть слово ', '2. Type ')}
+                  <span className="text-rose-400 font-bold">{tr('ВИДАЛИТИ', 'DELETE')}</span>
+                  {tr(' великими літерами:', ' in uppercase:')}
                 </label>
                 <input
                   type="text"
                   value={confirmKeyword}
                   onChange={(e) => setConfirmKeyword(e.target.value)}
-                  placeholder="ВИДАЛИТИ"
+                  placeholder={tr('ВИДАЛИТИ', 'DELETE')}
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-rose-500 font-mono"
                 />
               </div>
@@ -1111,7 +1185,7 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                   onClick={() => setUserToDelete(null)}
                   className="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
                 >
-                  Скасувати
+                  {tr('Скасувати', 'Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -1119,11 +1193,11 @@ export const SecurityAuditView: React.FC<SecurityAuditViewProps> = ({ currentUse
                     isDeleting ||
                     (confirmIdentifier.trim().toLowerCase() !== (userToDelete.email || '').toLowerCase() &&
                       confirmIdentifier.trim().toLowerCase() !== userToDelete.username.toLowerCase()) ||
-                    confirmKeyword.trim() !== 'ВИДАЛИТИ'
+                    (confirmKeyword.trim() !== 'ВИДАЛИТИ' && confirmKeyword.trim() !== 'DELETE')
                   }
                   className="px-5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white transition-colors shadow-lg shadow-rose-600/30"
                 >
-                  {isDeleting ? 'Видалення...' : 'Підтвердити видалення'}
+                  {isDeleting ? tr('Видалення...', 'Deleting...') : tr('Підтвердити видалення', 'Confirm Deletion')}
                 </button>
               </div>
             </form>

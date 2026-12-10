@@ -3,6 +3,7 @@ import { X, ShieldCheck, Check, AlertCircle, Lock, User, Mail, Phone, Eye, EyeOf
 import { api } from '../services/api';
 import type { AuthUser, CaptchaData } from '../types';
 import { TurnstileWidget } from './TurnstileWidget';
+import { useLanguage } from '../utils/i18n';
 
 interface RegisterModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   onSuccess,
   onSwitchToLogin
 }) => {
+  const { tr } = useLanguage();
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -49,7 +51,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       setCaptchaData(data);
       setCaptchaAnswer('');
     } catch {
-      setErrorMessage('Не вдалося завантажити CAPTCHA');
+      setErrorMessage(tr('Не вдалося завантажити CAPTCHA', 'Failed to load CAPTCHA'));
     }
   };
 
@@ -61,7 +63,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
       const url = await api.getGoogleAuthUrl();
       window.location.href = url;
     } catch (err: any) {
-      setErrorMessage(err.message || 'Не вдалося перейти до Google');
+      setErrorMessage(err.message || tr('Не вдалося перейти до Google', 'Failed to redirect to Google'));
       setGoogleLoading(false);
     }
   };
@@ -76,10 +78,10 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
   const passedCount = [hasLength, hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
 
   const getStrengthLabel = () => {
-    if (password.length === 0) return { label: 'Введіть пароль', color: 'bg-slate-700', text: 'text-slate-400', width: '0%' };
-    if (passedCount <= 2) return { label: 'Слабкий пароль', color: 'bg-rose-500', text: 'text-rose-400', width: '30%' };
-    if (passedCount <= 4) return { label: 'Середній рівень', color: 'bg-amber-500', text: 'text-amber-400', width: '65%' };
-    return { label: 'Надійний пароль', color: 'bg-emerald-500', text: 'text-emerald-400', width: '100%' };
+    if (password.length === 0) return { label: tr('Введіть пароль', 'Enter password'), color: 'bg-slate-700', text: 'text-slate-400', width: '0%' };
+    if (passedCount <= 2) return { label: tr('Слабкий пароль', 'Weak password'), color: 'bg-rose-500', text: 'text-rose-400', width: '30%' };
+    if (passedCount <= 4) return { label: tr('Середній рівень', 'Medium strength'), color: 'bg-amber-500', text: 'text-amber-400', width: '65%' };
+    return { label: tr('Надійний пароль', 'Strong password'), color: 'bg-emerald-500', text: 'text-emerald-400', width: '100%' };
   };
 
   const strength = getStrengthLabel();
@@ -90,31 +92,31 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
     setErrorMessage('');
 
     if (!hasLength) {
-      setErrorMessage('Помилка політики пароля: мінімальна довжина — 8 символів');
+      setErrorMessage(tr('Помилка політики пароля: мінімальна довжина — 8 символів', 'Password policy error: minimum length is 8 characters'));
       return;
     }
     if (!hasUpper) {
-      setErrorMessage('Помилка політики пароля: додайте хоча б одну велику літеру (A-Z)');
+      setErrorMessage(tr('Помилка політики пароля: додайте хоча б одну велику літеру (A-Z)', 'Password policy error: add at least one uppercase letter (A-Z)'));
       return;
     }
     if (!hasLower) {
-      setErrorMessage('Помилка політики пароля: додайте хоча б одну малу літеру (a-z)');
+      setErrorMessage(tr('Помилка політики пароля: додайте хоча б одну малу літеру (a-z)', 'Password policy error: add at least one lowercase letter (a-z)'));
       return;
     }
     if (!hasNumber) {
-      setErrorMessage('Помилка політики пароля: додайте хоча б одну цифру (0-9)');
+      setErrorMessage(tr('Помилка політики пароля: додайте хоча б одну цифру (0-9)', 'Password policy error: add at least one digit (0-9)'));
       return;
     }
     if (!hasSpecial) {
-      setErrorMessage('Помилка політики пароля: додайте хоча б один спеціальний символ (!@#$%^&*)');
+      setErrorMessage(tr('Помилка політики пароля: додайте хоча б один спеціальний символ (!@#$%^&*)', 'Password policy error: add at least one special character (!@#$%^&*)'));
       return;
     }
     if (!isMatch) {
-      setErrorMessage('Підтвердження пароля не співпадає з введеним паролем');
+      setErrorMessage(tr('Підтвердження пароля не співпадає з введеним паролем', 'Password confirmation does not match the entered password'));
       return;
     }
     if (!turnstileToken && (!captchaData || captchaAnswer.trim().length === 0)) {
-      setErrorMessage('Будь ласка, підтвердіть перевірку Cloudflare Turnstile');
+      setErrorMessage(tr('Будь ласка, підтвердіть перевірку Cloudflare Turnstile', 'Please complete the Cloudflare Turnstile verification'));
       return;
     }
 
@@ -140,7 +142,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
       setRegisteredEmail(targetEmail);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Помилка реєстрації');
+      setErrorMessage(err.message || tr('Помилка реєстрації', 'Registration error'));
       setTurnstileToken(null);
       setTurnstileResetKey((k) => k + 1);
       loadCaptcha();
@@ -166,8 +168,8 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Створення облікового запису</h2>
-            <p className="text-xs text-slate-400">Особистий кабінет клієнта сервісного центру FixPoint</p>
+            <h2 className="text-xl font-bold tracking-tight text-white">{tr('Створення облікового запису', 'Create Account')}</h2>
+            <p className="text-xs text-slate-400">{tr('Особистий кабінет клієнта сервісного центру FixPoint', 'FixPoint Service Center customer portal')}</p>
           </div>
         </div>
 
@@ -183,14 +185,14 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
             <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400">
               <Mail className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-white">Перевірте вашу електронну пошту!</h3>
+            <h3 className="text-lg font-bold text-white">{tr('Перевірте вашу електронну пошту!', 'Check your email!')}</h3>
             <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
-              Ми надіслали лист із посиланням для підтвердження на адресу{' '}
-              <span className="font-semibold text-white font-mono">{registeredEmail}</span>.
-              Перейдіть за посиланням у листі (дійсне 24 години), щоб активувати акаунт і увійти.
+              {tr('Ми надіслали лист із посиланням для підтвердження на адресу', 'We sent a confirmation link to')}{' '}
+              <span className="font-semibold text-white font-mono">{registeredEmail}</span>.{' '}
+              {tr('Перейдіть за посиланням у листі (дійсне 24 години), щоб активувати акаунт і увійти.', 'Click the link in the email (valid for 24 hours) to activate your account and sign in.')}
             </p>
             <p className="text-xs text-slate-500">
-              Якщо листа немає у «Вхідних» протягом 10–15 секунд, перевірте вкладку «Спам» або «Уся пошта».
+              {tr('Якщо листа немає у «Вхідних» протягом 10–15 секунд, перевірте вкладку «Спам» або «Уся пошта».', 'If you do not see the email in your Inbox within 10–15 seconds, check your Spam or All Mail folder.')}
             </p>
             <div className="pt-2 flex justify-center">
               <button
@@ -201,7 +203,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 }}
                 className="px-5 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition"
               >
-                Перейти до входу
+                {tr('Перейти до входу', 'Go to Sign In')}
               </button>
             </div>
           </div>
@@ -219,7 +221,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/>
                 <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/>
               </svg>
-              <span>{googleLoading ? 'Перехід до Google...' : 'Продовжити через Google'}</span>
+              <span>{googleLoading ? tr('Перехід до Google...', 'Redirecting to Google...') : tr('Продовжити через Google', 'Continue with Google')}</span>
             </button>
 
             <div className="relative">
@@ -227,14 +229,14 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                 <div className="w-full border-t border-slate-800" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-slate-900 px-2.5 text-slate-500 text-[11px]">або заповніть форму реєстрації</span>
+                <span className="bg-slate-900 px-2.5 text-slate-500 text-[11px]">{tr('або заповніть форму реєстрації', 'or fill out the registration form')}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Логін користувача *
+                  {tr('Логін користувача *', 'Username *')}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -251,7 +253,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  ПІБ *
+                  {tr('ПІБ *', 'Full Name *')}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -260,7 +262,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Владислав Яворський"
+                    placeholder={tr('Владислав Яворський', 'John Doe')}
                     className="w-full pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500 transition"
                   />
                 </div>
@@ -270,7 +272,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Електронна пошта *
+                  {tr('Електронна пошта *', 'Email Address *')}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -287,7 +289,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Номер телефону
+                  {tr('Номер телефону', 'Phone Number')}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -305,7 +307,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Пароль *
+                  {tr('Пароль *', 'Password *')}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -329,7 +331,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                  Підтвердження пароля *
+                  {tr('Підтвердження пароля *', 'Confirm Password *')}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -347,7 +349,7 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
 
             <div className="p-3 bg-slate-800/80 border border-slate-700/80 rounded-xl space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400 font-medium">Складність пароля:</span>
+                <span className="text-slate-400 font-medium">{tr('Складність пароля:', 'Password strength:')}</span>
                 <span className={`font-semibold ${strength.text}`}>{strength.label}</span>
               </div>
               <div className="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden">
@@ -360,27 +362,27 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
               <div className="grid grid-cols-2 gap-1.5 text-[11px] pt-1">
                 <div className={`flex items-center gap-1.5 ${hasLength ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${hasLength ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Мін. 8 символів</span>
+                  <span>{tr('Мін. 8 символів', 'Min. 8 characters')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasUpper ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${hasUpper ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Велика літера (A-Z)</span>
+                  <span>{tr('Велика літера (A-Z)', 'Uppercase letter (A-Z)')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasLower ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${hasLower ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Мала літера (a-z)</span>
+                  <span>{tr('Мала літера (a-z)', 'Lowercase letter (a-z)')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasNumber ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${hasNumber ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Цифра (0-9)</span>
+                  <span>{tr('Цифра (0-9)', 'Number (0-9)')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${hasSpecial ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${hasSpecial ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Спецсимвол (!@#$%^&*)</span>
+                  <span>{tr('Спецсимвол (!@#$%^&*)', 'Special character (!@#$%^&*)')}</span>
                 </div>
                 <div className={`flex items-center gap-1.5 ${isMatch ? 'text-emerald-400' : 'text-slate-400'}`}>
                   <Check className={`w-3.5 h-3.5 ${isMatch ? 'opacity-100' : 'opacity-30'}`} />
-                  <span>Паролі співпадають</span>
+                  <span>{tr('Паролі співпадають', 'Passwords match')}</span>
                 </div>
               </div>
             </div>
@@ -406,17 +408,17 @@ export const RegisterModal: React.FC<RegisterModalProps> = ({
               disabled={!canAttemptSubmit || isSubmitting || googleLoading}
               className="w-full py-2.5 px-4 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/25 transition duration-200"
             >
-              {isSubmitting ? 'Створення облікового запису...' : 'Зареєструватися'}
+              {isSubmitting ? tr('Створення облікового запису...', 'Creating account...') : tr('Зареєструватися', 'Sign Up')}
             </button>
 
             <div className="text-center pt-2">
-              <span className="text-xs text-slate-400">Вже маєте обліковий запис? </span>
+              <span className="text-xs text-slate-400">{tr('Вже маєте обліковий запис? ', 'Already have an account? ')}</span>
               <button
                 type="button"
                 onClick={onSwitchToLogin}
                 className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 transition"
               >
-                Увійти
+                {tr('Увійти', 'Sign In')}
               </button>
             </div>
           </form>

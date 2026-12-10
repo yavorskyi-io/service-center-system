@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { ClientRecord } from '../types';
 import { api } from '../services/api';
+import { useLanguage } from '../utils/i18n';
 import { Users, Search, Phone, Mail, MapPin, FileText, Check, Copy } from 'lucide-react';
 
 interface ClientsViewProps {
@@ -8,6 +9,7 @@ interface ClientsViewProps {
 }
 
 export const ClientsView: React.FC<ClientsViewProps> = () => {
+  const { tr } = useLanguage();
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
@@ -39,10 +41,13 @@ export const ClientsView: React.FC<ClientsViewProps> = () => {
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Users className="h-5 w-5 text-emerald-400" />
-            Клієнтська база сервісного центру
+            {tr('Клієнтська база сервісного центру', 'Service Center Client Directory')}
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Реєстр контактних даних клієнтів, історія звернень та персональні нотатки менеджерів
+            {tr(
+              'Реєстр контактних даних клієнтів, історія звернень та персональні нотатки менеджерів',
+              'Registry of client contacts, repair history, and manager notes'
+            )}
           </p>
         </div>
 
@@ -51,7 +56,7 @@ export const ClientsView: React.FC<ClientsViewProps> = () => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <input
               type="text"
-              placeholder="Пошук клієнта за ПІБ, телефоном..."
+              placeholder={tr('Пошук клієнта за ПІБ, телефоном...', 'Search client by name, phone...')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 bg-[#111827] border border-slate-800 rounded-lg text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500 font-mono"
@@ -65,25 +70,25 @@ export const ClientsView: React.FC<ClientsViewProps> = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-900/90 border-b border-slate-800 text-slate-400 font-semibold uppercase tracking-wider">
               <tr>
-                <th className="py-3 px-4">ПІБ Клієнта</th>
-                <th className="py-3 px-4">Телефон</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Адреса</th>
-                <th className="py-3 px-4">Нотатки менеджера</th>
-                <th className="py-3 px-4 text-center">Замовлень</th>
+                <th className="py-3 px-4">{tr('ПІБ Клієнта', 'Client Name')}</th>
+                <th className="py-3 px-4">{tr('Телефон', 'Phone')}</th>
+                <th className="py-3 px-4">{tr('Email', 'Email')}</th>
+                <th className="py-3 px-4">{tr('Адреса', 'Address')}</th>
+                <th className="py-3 px-4">{tr('Нотатки менеджера', 'Manager Notes')}</th>
+                <th className="py-3 px-4 text-center">{tr('Замовлень', 'Orders')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 text-slate-300">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="text-center py-8 text-slate-500">
-                    Завантаження клієнтської бази...
+                    {tr('Завантаження клієнтської бази...', 'Loading client directory...')}
                   </td>
                 </tr>
               ) : filteredClients.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-8 text-slate-500">
-                    Клієнтів не знайдено
+                    {tr('Клієнтів не знайдено', 'No clients found')}
                   </td>
                 </tr>
               ) : (
@@ -101,7 +106,7 @@ export const ClientsView: React.FC<ClientsViewProps> = () => {
                       <button
                         onClick={() => handleCopy(client.phone)}
                         className="inline-flex items-center gap-1.5 text-slate-300 hover:text-blue-400 transition-colors"
-                        title="Скопіювати номер телефону"
+                        title={tr('Скопіювати номер телефону', 'Copy phone number')}
                       >
                         <Phone className="h-3 w-3 text-slate-500" />
                         <span>{client.phone}</span>

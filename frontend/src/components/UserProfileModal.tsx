@@ -21,6 +21,7 @@ import {
 import { api } from '../services/api';
 import type { UserSecurityProfile, AuthUser, UserSessionItem, SecurityAuditLog, TotpSetupData } from '../types';
 import { describeSecurityEvent, getToneBadgeClasses, formatUtcTimestamp } from '../utils/securityLabels';
+import { useLanguage, getRoleLabel } from '../utils/i18n';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onRequestPasswordReset,
   onSessionExpired
 }) => {
+  const { lang, tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<TabType>('security');
   const [profile, setProfile] = useState<UserSecurityProfile | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<{ text: string; isError: boolean } | null>(null);
@@ -141,7 +143,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       if (err.message === 'SESSION_EXPIRED') {
         onSessionExpired?.();
       } else {
-        setSessionsMessage({ text: err.message || 'Не вдалося завантажити сеанси', isError: true });
+        setSessionsMessage({ text: err.message || tr('Не вдалося завантажити сеанси', 'Failed to load sessions'), isError: true });
       }
     } finally {
       setIsLoadingSessions(false);
@@ -170,7 +172,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setTotpSetup(data);
       setTotpCode('');
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || 'Не вдалося створити QR-код для 2FA', isError: true });
+      setFeedbackMessage({ text: err.message || tr('Не вдалося створити QR-код для 2FA', 'Failed to generate 2FA QR code'), isError: true });
     } finally {
       setIsSettingUpTotp(false);
     }
@@ -186,12 +188,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setTotpSetup(null);
       setTotpCode('');
       setFeedbackMessage({
-        text: '2FA через Google Authenticator успішно активовано! Тепер під час входу потрібно вводити 6-значний код із додатка.',
+        text: tr(
+          '2FA через Google Authenticator успішно активовано! Тепер під час входу потрібно вводити 6-значний код із додатка.',
+          '2FA via Google Authenticator has been successfully activated! You will now need to enter a 6-digit code from the app when signing in.'
+        ),
         isError: false
       });
       if (onProfileUpdated) onProfileUpdated(updated);
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || 'Невірний код або помилка активації', isError: true });
+      setFeedbackMessage({ text: err.message || tr('Невірний код або помилка активації', 'Invalid code or activation error'), isError: true });
     } finally {
       setIsVerifyingTotp(false);
     }
@@ -206,13 +211,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setTotpSetup(null);
       setFeedbackMessage({
         text: enable
-          ? '2FA через Email OTP увімкнено! Коди надходитимуть на вашу електронну пошту.'
-          : 'Двофакторну автентифікацію повністю вимкнено.',
+          ? tr(
+              '2FA через Email OTP увімкнено! Коди надходитимуть на вашу електронну пошту.',
+              '2FA via Email OTP enabled! Codes will be sent to your email address.'
+            )
+          : tr(
+              'Двофакторну автентифікацію повністю вимкнено.',
+              'Two-factor authentication has been completely disabled.'
+            ),
         isError: false
       });
       if (onProfileUpdated) onProfileUpdated(updated);
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || 'Не вдалося змінити статус 2FA', isError: true });
+      setFeedbackMessage({ text: err.message || tr('Не вдалося змінити статус 2FA', 'Failed to update 2FA status'), isError: true });
     } finally {
       setIsTogglingEmail2FA(false);
     }
@@ -226,22 +237,25 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       const url = await api.getGoogleAuthUrl();
       window.location.href = url;
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || 'Не вдалося підключити Google-акаунт', isError: true });
+      setFeedbackMessage({ text: err.message || tr('Не вдалося підключити Google-акаунт', 'Failed to link Google account'), isError: true });
       setIsGoogleLinking(false);
     }
   };
 
   const handleUnlinkGoogle = async () => {
-    if (!window.confirm("Ви дійсно бажаєте від'єднати Google-акаунт?")) return;
+    if (!window.confirm(tr("Ви дійсно бажаєте від'єднати Google-акаунт?", 'Are you sure you want to unlink your Google account?'))) return;
     setIsGoogleLinking(true);
     setFeedbackMessage(null);
     try {
       const updated = await api.unlinkGoogle();
       setProfile(updated);
-      setFeedbackMessage({ text: "Google-акаунт успішно від'єднано від вашого профілю.", isError: false });
+      setFeedbackMessage({
+        text: tr("Google-акаунт успішно від'єднано від вашого профілю.", 'Google account has been successfully unlinked from your profile.'),
+        isError: false
+      });
       if (onProfileUpdated) onProfileUpdated(updated);
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || "Не вдалося від'єднати Google-акаунт", isError: true });
+      setFeedbackMessage({ text: err.message || tr("Не вдалося від'єднати Google-акаунт", 'Failed to unlink Google account'), isError: true });
     } finally {
       setIsGoogleLinking(false);
     }
@@ -253,12 +267,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     try {
       const res = await api.terminateOtherSessions();
       setSessionsMessage({
-        text: res.message || `Усі інші сеанси (${res.terminatedCount}) успішно завершено!`,
+        text:
+          res.message ||
+          tr(
+            `Усі інші сеанси (${res.terminatedCount}) успішно завершено!`,
+            `All other sessions (${res.terminatedCount}) have been terminated!`
+          ),
         isError: false
       });
       loadSessions();
     } catch (err: any) {
-      setSessionsMessage({ text: err.message || 'Помилка завершення інших сеансів', isError: true });
+      setSessionsMessage({ text: err.message || tr('Помилка завершення інших сеансів', 'Failed to terminate other sessions'), isError: true });
     } finally {
       setIsTerminatingOthers(false);
     }
@@ -272,11 +291,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       if (session.current) {
         onSessionExpired?.();
       } else {
-        setSessionsMessage({ text: 'Сеанс успішно завершено', isError: false });
+        setSessionsMessage({ text: tr('Сеанс успішно завершено', 'Session terminated successfully'), isError: false });
         loadSessions();
       }
     } catch (err: any) {
-      setSessionsMessage({ text: err.message || 'Не вдалося завершити сеанс', isError: true });
+      setSessionsMessage({ text: err.message || tr('Не вдалося завершити сеанс', 'Failed to terminate session'), isError: true });
     } finally {
       setTerminatingSessionId(null);
     }
@@ -307,14 +326,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setEditNewUsername('');
       setEditCurrentPassword('');
       setFeedbackMessage({
-        text: 'Профіль успішно оновлено' + (payload.newUsername ? '. Логін змінено, авторизаційні ключі оновлено!' : '!'),
+        text: payload.newUsername
+          ? tr(
+              'Профіль успішно оновлено. Логін змінено, авторизаційні ключі оновлено!',
+              'Profile updated successfully. Username changed and authentication keys refreshed!'
+            )
+          : tr('Профіль успішно оновлено!', 'Profile updated successfully!'),
         isError: false
       });
       if (onProfileUpdated) {
         onProfileUpdated(updated, updated.updatedToken);
       }
     } catch (err: any) {
-      setFeedbackMessage({ text: err.message || 'Не вдалося оновити дані профілю', isError: true });
+      setFeedbackMessage({ text: err.message || tr('Не вдалося оновити дані профілю', 'Failed to update profile details'), isError: true });
     } finally {
       setIsSavingProfile(false);
     }
@@ -339,12 +363,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                Центр безпеки та профіль
+                {tr('Центр безпеки та профіль', 'Security Center & Profile')}
                 <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-normal">
                   @{profile?.username || currentUser?.username}
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">Керування двофакторною автентифікацією, сеансами та персональними даними</p>
+              <p className="text-xs text-slate-400">
+                {tr(
+                  'Керування двофакторною автентифікацією, сеансами та персональними даними',
+                  'Manage two-factor authentication, active sessions, and personal data'
+                )}
+              </p>
             </div>
           </div>
           <button
@@ -366,7 +395,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             }`}
           >
             <KeyRound className="w-4 h-4" />
-            Захист акаунта
+            {tr('Захист акаунта', 'Account Security')}
           </button>
           <button
             onClick={() => setActiveTab('sessions')}
@@ -377,7 +406,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             }`}
           >
             <Laptop className="w-4 h-4" />
-            Активні сеанси
+            {tr('Активні сеанси', 'Active Sessions')}
             {sessions.length > 0 && (
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
                 {sessions.length}
@@ -393,7 +422,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             }`}
           >
             <History className="w-4 h-4" />
-            Журнал захисту
+            {tr('Журнал захисту', 'Security Log')}
           </button>
           <button
             onClick={() => setActiveTab('profile')}
@@ -404,7 +433,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             }`}
           >
             <UserCog className="w-4 h-4" />
-            Налаштування
+            {tr('Налаштування', 'Settings')}
           </button>
         </div>
 
@@ -433,36 +462,38 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               {/* Quick Status Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60">
-                  <div className="text-[11px] text-slate-400">Електронна пошта</div>
+                  <div className="text-[11px] text-slate-400">{tr('Електронна пошта', 'Email Address')}</div>
                   <div className="mt-1 font-semibold text-xs text-white truncate" title={profile?.email || '—'}>
                     {profile?.email || '—'}
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
                     {profile?.emailVerified !== false ? (
                       <span className="text-emerald-400 flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Підтверджено
+                        <CheckCircle2 className="w-3 h-3" /> {tr('Підтверджено', 'Verified')}
                       </span>
                     ) : (
                       <span className="text-amber-400 flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" /> Не активовано
+                        <AlertTriangle className="w-3 h-3" /> {tr('Не активовано', 'Not Activated')}
                       </span>
                     )}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60">
-                  <div className="text-[11px] text-slate-400">Статус 2FA</div>
+                  <div className="text-[11px] text-slate-400">{tr('Статус 2FA', '2FA Status')}</div>
                   <div className="mt-1 font-semibold text-xs">
                     {profile?.twoFactorEnabled ? (
                       <span className="text-emerald-400">
                         {profile.twoFactorMethod === 'TOTP' ? 'Google Authenticator' : 'Email OTP'}
                       </span>
                     ) : (
-                      <span className="text-slate-400">Вимкнено</span>
+                      <span className="text-slate-400">{tr('Вимкнено', 'Disabled')}</span>
                     )}
                   </div>
                   <div className="mt-1.5 text-[11px] text-slate-400">
-                    {profile?.twoFactorEnabled ? 'Захист активний' : 'Рекомендовано увімкнути'}
+                    {profile?.twoFactorEnabled
+                      ? tr('Захист активний', 'Protection active')
+                      : tr('Рекомендовано увімкнути', 'Recommended to enable')}
                   </div>
                 </div>
 
@@ -470,18 +501,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <div className="text-[11px] text-slate-400">Google OAuth 2.0</div>
                   <div className="mt-1 font-semibold text-xs truncate">
                     {profile?.googleConnected ? (
-                      <span className="text-emerald-400">Підключено</span>
+                      <span className="text-emerald-400">{tr('Підключено', 'Connected')}</span>
                     ) : (
-                      <span className="text-slate-400">Не підключено</span>
+                      <span className="text-slate-400">{tr('Не підключено', 'Not connected')}</span>
                     )}
                   </div>
                   <div className="mt-1.5 text-[11px] text-slate-400 truncate" title={profile?.googleEmail || ''}>
-                    {profile?.googleEmail || 'Вхід за паролем'}
+                    {profile?.googleEmail || tr('Вхід за паролем', 'Password sign-in')}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60">
-                  <div className="text-[11px] text-slate-400">Останній вхід (IP)</div>
+                  <div className="text-[11px] text-slate-400">{tr('Останній вхід (IP)', 'Last Login (IP)')}</div>
                   <div className="mt-1 font-semibold text-xs text-white">
                     {profile?.lastLoginIp || '127.0.0.1'}
                   </div>
@@ -497,15 +528,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <div>
                     <h3 className="text-sm font-bold text-white flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      Двофакторна автентифікація (2FA)
+                      {tr('Двофакторна автентифікація (2FA)', 'Two-Factor Authentication (2FA)')}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      Підвищує безпеку: окрім пароля вимагає введення 6-значного коду з Google Authenticator або пошти.
+                      {tr(
+                        'Підвищує безпеку: окрім пароля вимагає введення 6-значного коду з Google Authenticator або пошти.',
+                        'Enhances security by requiring a 6-digit code from Google Authenticator or email in addition to your password.'
+                      )}
                     </p>
                   </div>
                   {profile?.twoFactorEnabled && (
                     <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Активно: {profile.twoFactorMethod === 'TOTP' ? 'TOTP App' : 'Email'}
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {tr('Активно', 'Active')}: {profile.twoFactorMethod === 'TOTP' ? 'TOTP App' : 'Email'}
                     </span>
                   )}
                 </div>
@@ -519,7 +553,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-2 transition-colors shadow-lg shadow-blue-500/20"
                     >
                       <QrCode className="w-4 h-4" />
-                      {isSettingUpTotp ? 'Генерація QR-коду...' : 'Налаштувати 2FA (Google Authenticator)'}
+                      {isSettingUpTotp
+                        ? tr('Генерація QR-коду...', 'Generating QR code...')
+                        : tr('Налаштувати 2FA (Google Authenticator)', 'Set up 2FA (Google Authenticator)')}
                     </button>
                     <button
                       onClick={() => handleToggleEmail2FA(true)}
@@ -527,7 +563,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       className="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-2 transition-colors"
                     >
                       <Mail className="w-4 h-4" />
-                      {isTogglingEmail2FA ? 'Увімкнення...' : 'Увімкнути 2FA через Email OTP'}
+                      {isTogglingEmail2FA
+                        ? tr('Увімкнення...', 'Enabling...')
+                        : tr('Увімкнути 2FA через Email OTP', 'Enable 2FA via Email OTP')}
                     </button>
                   </div>
                 )}
@@ -538,13 +576,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     <div className="flex items-center justify-between">
                       <h4 className="text-xs font-bold text-white flex items-center gap-2">
                         <QrCode className="w-4 h-4 text-blue-400" />
-                        Сканування QR-коду в Google Authenticator
+                        {tr('Сканування QR-коду в Google Authenticator', 'Scan QR Code in Google Authenticator')}
                       </h4>
                       <button
                         onClick={() => setTotpSetup(null)}
                         className="text-xs text-slate-400 hover:text-slate-200"
                       >
-                        Скасувати
+                        {tr('Скасувати', 'Cancel')}
                       </button>
                     </div>
 
@@ -557,10 +595,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
                       <div className="space-y-3 flex-1 text-xs">
                         <p className="text-slate-300">
-                          1. Відкрийте <strong>Google Authenticator</strong> (або інший TOTP-додаток) на телефоні.
+                          {tr('1. Відкрийте ', '1. Open ')}
+                          <strong>Google Authenticator</strong>
+                          {tr(' (або інший TOTP-додаток) на телефоні.', ' (or another TOTP app) on your phone.')}
                         </p>
                         <p className="text-slate-300">
-                          2. Відскануйте QR-код або введіть секретний ключ вручну:
+                          {tr('2. Відскануйте QR-код або введіть секретний ключ вручну:', '2. Scan the QR code or enter the secret key manually:')}
                         </p>
                         <div className="flex items-center gap-2 p-2 rounded-lg bg-slate-950 border border-slate-800">
                           <code className="text-blue-300 font-mono text-[11px] select-all flex-1 break-all">
@@ -570,7 +610,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             type="button"
                             onClick={() => copyToClipboard(totpSetup.secret)}
                             className="p-1.5 rounded-md hover:bg-slate-800 text-slate-400 hover:text-white transition-colors shrink-0"
-                            title="Скопіювати ключ"
+                            title={tr('Скопіювати ключ', 'Copy key')}
                           >
                             {copiedSecret ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                           </button>
@@ -582,7 +622,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             disabled={isSettingUpTotp}
                             className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1"
                           >
-                            <RefreshCw className="w-3 h-3" /> Створити новий QR-код
+                            <RefreshCw className="w-3 h-3" /> {tr('Створити новий QR-код', 'Generate new QR code')}
                           </button>
                         </div>
                       </div>
@@ -592,7 +632,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     <div className="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                       <div className="flex-1">
                         <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                          3. Введіть 6-значний код із додатка для підтвердження:
+                          {tr('3. Введіть 6-значний код із додатка для підтвердження:', '3. Enter the 6-digit code from the app to confirm:')}
                         </label>
                         <input
                           type="text"
@@ -610,7 +650,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                           disabled={isVerifyingTotp || totpCode.length !== 6}
                           className="w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition-colors shadow-lg shadow-emerald-500/20"
                         >
-                          {isVerifyingTotp ? 'Перевірка...' : 'Підтвердити та увімкнути 2FA'}
+                          {isVerifyingTotp
+                            ? tr('Перевірка...', 'Verifying...')
+                            : tr('Підтвердити та увімкнути 2FA', 'Confirm & Enable 2FA')}
                         </button>
                       </div>
                     </div>
@@ -621,9 +663,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 {profile?.twoFactorEnabled && (
                   <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800">
                     <div className="text-xs">
-                      <span className="text-slate-300">Поточний метод автентифікації: </span>
+                      <span className="text-slate-300">{tr('Поточний метод автентифікації: ', 'Current authentication method: ')}</span>
                       <strong className="text-emerald-400">
-                        {profile.twoFactorMethod === 'TOTP' ? 'Google Authenticator (RFC 6238 TOTP)' : 'Одноразові коди на Email'}
+                        {profile.twoFactorMethod === 'TOTP'
+                          ? 'Google Authenticator (RFC 6238 TOTP)'
+                          : tr('Одноразові коди на Email', 'One-time Email codes')}
                       </strong>
                     </div>
                     <button
@@ -631,7 +675,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       disabled={isTogglingEmail2FA}
                       className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-colors"
                     >
-                      {isTogglingEmail2FA ? 'Вимкнення...' : 'Вимкнути 2FA'}
+                      {isTogglingEmail2FA ? tr('Вимкнення...', 'Disabling...') : tr('Вимкнути 2FA', 'Disable 2FA')}
                     </button>
                   </div>
                 )}
@@ -660,20 +704,23 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                           d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                         />
                       </svg>
-                      Google-акаунт (OAuth 2.0)
+                      {tr('Google-акаунт (OAuth 2.0)', 'Google Account (OAuth 2.0)')}
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
-                      Прив'язка облікового запису Google дозволяє входити в 1 клік без введення пароля.
+                      {tr(
+                        "Прив'язка облікового запису Google дозволяє входити в 1 клік без введення пароля.",
+                        'Linking your Google account allows 1-click sign-in without entering a password.'
+                      )}
                     </p>
                   </div>
 
                   {profile?.googleConnected ? (
                     <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shrink-0">
-                      Підключено
+                      {tr('Підключено', 'Connected')}
                     </span>
                   ) : (
                     <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 shrink-0">
-                      Не прив'язано
+                      {tr("Не прив'язано", 'Not linked')}
                     </span>
                   )}
                 </div>
@@ -682,10 +729,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <div className="text-xs truncate">
                     {profile?.googleConnected ? (
                       <span className="text-slate-300">
-                        Прив'язаний email: <strong className="text-white">{profile.googleEmail || profile.email}</strong>
+                        {tr("Прив'язаний email: ", 'Linked email: ')}
+                        <strong className="text-white">{profile.googleEmail || profile.email}</strong>
                       </span>
                     ) : (
-                      <span className="text-slate-400">Вхід за допомогою Google зараз не налаштовано для цього профілю.</span>
+                      <span className="text-slate-400">
+                        {tr(
+                          'Вхід за допомогою Google зараз не налаштовано для цього профілю.',
+                          'Google sign-in is not currently configured for this profile.'
+                        )}
+                      </span>
                     )}
                   </div>
                   <div>
@@ -695,7 +748,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         disabled={isGoogleLinking}
                         className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-colors"
                       >
-                        {isGoogleLinking ? "Від'єднання..." : "Від'єднати Google"}
+                        {isGoogleLinking ? tr("Від'єднання...", 'Unlinking...') : tr("Від'єднати Google", 'Unlink Google')}
                       </button>
                     ) : (
                       <button
@@ -704,7 +757,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors flex items-center gap-1.5 shadow"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        {isGoogleLinking ? 'Перехід...' : 'Підключити Google-акаунт'}
+                        {isGoogleLinking ? tr('Перехід...', 'Redirecting...') : tr('Підключити Google-акаунт', 'Link Google Account')}
                       </button>
                     )}
                   </div>
@@ -714,9 +767,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               {/* Password via Email */}
               <div className="p-4 rounded-xl bg-slate-800/30 border border-slate-800 flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-semibold text-white">Відновлення або зміна пароля</div>
+                  <div className="text-xs font-semibold text-white">{tr('Відновлення або зміна пароля', 'Password Reset or Change')}</div>
                   <div className="text-[11px] text-slate-400">
-                    Надіслати лист із захищеним криптографічним посиланням на зміну пароля
+                    {tr(
+                      'Надіслати лист із захищеним криптографічним посиланням на зміну пароля',
+                      'Send an email with a secure cryptographic link to change your password'
+                    )}
                   </div>
                 </div>
                 {onRequestPasswordReset && profile?.email && (
@@ -727,7 +783,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     }}
                     className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition-colors"
                   >
-                    Змінити пароль через Email <ArrowRight className="w-3.5 h-3.5" />
+                    {tr('Змінити пароль через Email', 'Change Password via Email')} <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -740,11 +796,21 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-200 text-xs flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-bold text-blue-300 mb-0.5">Керування активними сеансами (Security Sessions)</div>
+                  <div className="font-bold text-blue-300 mb-0.5">
+                    {tr('Керування активними сеансами (Security Sessions)', 'Active Session Management (Security Sessions)')}
+                  </div>
                   <p className="text-[11px] leading-relaxed text-blue-200/90">
-                    Кожен вхід створює унікальний сеанс на сервері із прив'язкою до ідентифікатора JWT-токена (<code className="text-blue-300 font-mono">jti</code>).
-                    <strong> Правило первинного сеансу:</strong> примусово завершити всі інші активні пристрої може лише сеанс, який увійшов раніше (первинний),
-                    що запобігає перехопленню керування зловмисником, який щойно заволодів паролем.
+                    {tr(
+                      "Кожен вхід створює унікальний сеанс на сервері із прив'язкою до ідентифікатора JWT-токена (",
+                      'Each sign-in creates a unique server-side session bound to a JWT token identifier ('
+                    )}
+                    <code className="text-blue-300 font-mono">jti</code>
+                    {tr(').', ').')}
+                    <strong>{tr(' Правило первинного сеансу:', ' Primary session rule:')}</strong>
+                    {tr(
+                      ' примусово завершити всі інші активні пристрої може лише сеанс, який увійшов раніше (первинний), що запобігає перехопленню керування зловмисником, який щойно заволодів паролем.',
+                      ' only the earliest signed-in (primary) session can forcefully terminate all other active devices, preventing an attacker who just obtained your password from hijacking control.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -771,7 +837,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1.5 transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingSessions ? 'animate-spin' : ''}`} />
-                  Оновити список
+                  {tr('Оновити список', 'Refresh List')}
                 </button>
 
                 <button
@@ -781,7 +847,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   className="px-4 py-2 rounded-lg text-xs font-bold bg-rose-600/90 hover:bg-rose-600 disabled:opacity-40 text-white flex items-center gap-1.5 transition-colors shadow-lg shadow-rose-600/20"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  {isTerminatingOthers ? 'Завершення...' : 'Завершити інші сеанси'}
+                  {isTerminatingOthers
+                    ? tr('Завершення...', 'Terminating...')
+                    : tr('Завершити інші сеанси', 'Terminate Other Sessions')}
                 </button>
               </div>
 
@@ -809,15 +877,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-white">{sess.deviceInfo || 'Браузер'}</span>
+                            <span className="text-xs font-bold text-white">{sess.deviceInfo || tr('Браузер', 'Browser')}</span>
                             {sess.current && (
                               <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40 font-semibold">
-                                Цей пристрій
+                                {tr('Цей пристрій', 'This device')}
                               </span>
                             )}
                             {sess.primary && (
                               <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold">
-                                Первинний сеанс
+                                {tr('Первинний сеанс', 'Primary session')}
                               </span>
                             )}
                           </div>
@@ -825,8 +893,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             <span>
                               IP: <code className="text-slate-300 font-mono">{sess.ipAddress}</code>
                             </span>
-                            <span>Вхід: {formatUtcTimestamp(sess.createdAt)}</span>
-                            <span>Активність: {formatUtcTimestamp(sess.lastActiveAt)}</span>
+                            <span>
+                              {tr('Вхід:', 'Signed in:')} {formatUtcTimestamp(sess.createdAt)}
+                            </span>
+                            <span>
+                              {tr('Активність:', 'Last active:')} {formatUtcTimestamp(sess.lastActiveAt)}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -838,7 +910,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             disabled={terminatingSessionId === sess.id}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors"
                           >
-                            Вийти
+                            {tr('Вийти', 'Sign Out')}
                           </button>
                         ) : (
                           <button
@@ -846,7 +918,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             disabled={terminatingSessionId === sess.id}
                             className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-colors"
                           >
-                            {terminatingSessionId === sess.id ? 'Завершення...' : 'Завершити'}
+                            {terminatingSessionId === sess.id
+                              ? tr('Завершення...', 'Terminating...')
+                              : tr('Завершити', 'Terminate')}
                           </button>
                         )}
                       </div>
@@ -855,7 +929,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 ))}
                 {sessions.length === 0 && !isLoadingSessions && (
                   <div className="text-center py-8 text-xs text-slate-500">
-                    Немає активних сеансів для відображення
+                    {tr('Немає активних сеансів для відображення', 'No active sessions to display')}
                   </div>
                 )}
               </div>
@@ -867,7 +941,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs text-slate-400">
-                  Журнал останніх подій безпеки вашого облікового запису (входи, зміна налаштувань, 2FA):
+                  {tr(
+                    'Журнал останніх подій безпеки вашого облікового запису (входи, зміна налаштувань, 2FA):',
+                    'Log of recent security events for your account (logins, setting changes, 2FA):'
+                  )}
                 </p>
                 <button
                   onClick={loadEvents}
@@ -875,7 +952,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   className="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center gap-1.5"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isLoadingEvents ? 'animate-spin' : ''}`} />
-                  Оновити
+                  {tr('Оновити', 'Refresh')}
                 </button>
               </div>
 
@@ -883,16 +960,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-800 bg-slate-900/80 text-slate-400 text-[11px]">
-                      <th className="py-2.5 px-4 font-semibold">Час (UTC)</th>
-                      <th className="py-2.5 px-4 font-semibold">Подія</th>
-                      <th className="py-2.5 px-4 font-semibold">IP-адреса</th>
-                      <th className="py-2.5 px-4 font-semibold">Пристрій</th>
-                      <th className="py-2.5 px-4 font-semibold">Деталі</th>
+                      <th className="py-2.5 px-4 font-semibold">{tr('Час (UTC)', 'Time (UTC)')}</th>
+                      <th className="py-2.5 px-4 font-semibold">{tr('Подія', 'Event')}</th>
+                      <th className="py-2.5 px-4 font-semibold">{tr('IP-адреса', 'IP Address')}</th>
+                      <th className="py-2.5 px-4 font-semibold">{tr('Пристрій', 'Device')}</th>
+                      <th className="py-2.5 px-4 font-semibold">{tr('Деталі', 'Details')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 text-slate-300">
                     {personalEvents.map((ev) => {
-                      const meta = describeSecurityEvent(ev.status);
+                      const meta = describeSecurityEvent(ev.status, lang);
                       const badgeClass = getToneBadgeClasses(meta.tone);
                       return (
                         <tr key={ev.id} className="hover:bg-slate-800/30 transition-colors">
@@ -919,7 +996,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     {personalEvents.length === 0 && !isLoadingEvents && (
                       <tr>
                         <td colSpan={5} className="py-8 text-center text-xs text-slate-500">
-                          Журнал подій порожній
+                          {tr('Журнал подій порожній', 'Event log is empty')}
                         </td>
                       </tr>
                     )}
@@ -933,18 +1010,22 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {activeTab === 'profile' && (
             <form onSubmit={handleSaveProfile} className="space-y-5 max-w-xl">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Прізвище та ім'я</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  {tr("Прізвище та ім'я", 'Full Name')}
+                </label>
                 <input
                   type="text"
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
                   className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white text-xs focus:outline-none focus:border-blue-500"
-                  placeholder="Іван Сидоренко"
+                  placeholder={tr('Іван Сидоренко', 'John Doe')}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">Контактний телефон</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  {tr('Контактний телефон', 'Contact Phone')}
+                </label>
                 <input
                   type="text"
                   value={editPhone}
@@ -957,35 +1038,39 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-700/70 space-y-3">
                 <div className="text-xs font-bold text-white flex items-center gap-2">
                   <User className="w-4 h-4 text-blue-400" />
-                  Зміна логіна входу (Username)
+                  {tr('Зміна логіна входу (Username)', 'Change Login Username')}
                 </div>
                 <p className="text-[11px] text-slate-400">
-                  Зміна імені користувача вимагає обов'язкового підтвердження поточним паролем. Після зміни логіна
-                  сервер автоматично перегенезує JWT-токен.
+                  {tr(
+                    "Зміна імені користувача вимагає обов'язкового підтвердження поточним паролем. Після зміни логіна сервер автоматично перегенезує JWT-токен.",
+                    'Changing your username requires confirmation with your current password. After changing the username, the server will automatically reissue your JWT token.'
+                  )}
                 </p>
 
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">Новий логін</label>
+                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
+                    {tr('Новий логін', 'New Username')}
+                  </label>
                   <input
                     type="text"
                     value={editNewUsername}
                     onChange={(e) => setEditNewUsername(e.target.value)}
                     className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
-                    placeholder="новий_логін"
+                    placeholder={tr('новий_логін', 'new_username')}
                   />
                 </div>
 
                 {editNewUsername.trim() && (
                   <div className="animate-fadeIn">
                     <label className="block text-[11px] font-medium text-amber-300 mb-1">
-                      Поточний пароль (для підтвердження)
+                      {tr('Поточний пароль (для підтвердження)', 'Current Password (to confirm)')}
                     </label>
                     <input
                       type="password"
                       value={editCurrentPassword}
                       onChange={(e) => setEditCurrentPassword(e.target.value)}
                       className="w-full px-3.5 py-2 bg-slate-950 border border-amber-500/50 rounded-lg text-white text-xs focus:outline-none focus:border-amber-400"
-                      placeholder="Введіть ваш діючий пароль"
+                      placeholder={tr('Введіть ваш діючий пароль', 'Enter your current password')}
                     />
                   </div>
                 )}
@@ -997,7 +1082,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   disabled={isSavingProfile || (!!editNewUsername.trim() && !editCurrentPassword)}
                   className="px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white transition-colors shadow-lg shadow-blue-500/20"
                 >
-                  {isSavingProfile ? 'Збереження...' : 'Зберегти зміни'}
+                  {isSavingProfile ? tr('Збереження...', 'Saving...') : tr('Зберегти зміни', 'Save Changes')}
                 </button>
               </div>
             </form>
@@ -1007,22 +1092,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* Footer */}
         <div className="px-6 py-3.5 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs text-slate-400">
           <div className="flex items-center gap-2">
-            <span>Роль:</span>
+            <span>{tr('Роль:', 'Role:')}</span>
             <span className="font-semibold text-white">
-              {profile?.role === 'ROLE_ADMIN'
-                ? 'Адміністратор'
-                : profile?.role === 'ROLE_MANAGER'
-                ? 'Менеджер'
-                : profile?.role === 'ROLE_TECHNICIAN'
-                ? 'Інженер'
-                : 'Клієнт'}
+              {getRoleLabel(profile?.role, lang)}
             </span>
           </div>
           <button
             onClick={onClose}
             className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
           >
-            Закрити
+            {tr('Закрити', 'Close')}
           </button>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { Order, OrderStatus } from '../types';
+import { useLanguage } from '../utils/i18n';
 import { Search, CheckCircle2, Clock, AlertCircle, Laptop } from 'lucide-react';
 
 interface PublicTrackingViewProps {
@@ -7,16 +8,17 @@ interface PublicTrackingViewProps {
   initialCode?: string;
 }
 
-const statusSteps: { key: OrderStatus; label: string; desc: string }[] = [
-  { key: 'NEW', label: 'Прийом', desc: 'Зареєстровано в базі' },
-  { key: 'IN_DIAGNOSTICS', label: 'Діагностика', desc: 'Тестування дефектів' },
-  { key: 'PENDING_APPROVAL', label: 'Узгодження', desc: 'Погодження кошторису' },
-  { key: 'IN_PROGRESS', label: 'Ремонт', desc: 'Відновлення та монтаж' },
-  { key: 'READY_FOR_PICKUP', label: 'Готово', desc: 'Контроль якості пройдено' },
-  { key: 'COMPLETED', label: 'Видано', desc: 'Передано клієнту' },
-];
-
 export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch, initialCode }) => {
+  const { tr } = useLanguage();
+  const statusSteps: { key: OrderStatus; label: string; desc: string }[] = [
+    { key: 'NEW', label: tr('Прийом', 'Received'), desc: tr('Зареєстровано в базі', 'Registered in system') },
+    { key: 'IN_DIAGNOSTICS', label: tr('Діагностика', 'Diagnostics'), desc: tr('Тестування дефектів', 'Testing & inspection') },
+    { key: 'PENDING_APPROVAL', label: tr('Узгодження', 'Approval'), desc: tr('Погодження кошторису', 'Estimate confirmation') },
+    { key: 'IN_PROGRESS', label: tr('Ремонт', 'In Repair'), desc: tr('Відновлення та монтаж', 'Repair & assembly') },
+    { key: 'READY_FOR_PICKUP', label: tr('Готово', 'Ready'), desc: tr('Контроль якості пройдено', 'Quality check passed') },
+    { key: 'COMPLETED', label: tr('Видано', 'Completed'), desc: tr('Передано клієнту', 'Handed over to client') },
+  ];
+
   const queryCode = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('code') : null;
   const effectiveCode = initialCode || queryCode || '';
   const [trackCode, setTrackCode] = useState(effectiveCode);
@@ -68,9 +70,12 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
           <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-blue-600/10 text-blue-400 mb-3 border border-blue-500/20">
             <Search className="h-6 w-6" />
           </div>
-          <h2 className="text-xl font-bold text-white">Онлайн-трекінг ремонту техніки</h2>
+          <h2 className="text-xl font-bold text-white">{tr('Онлайн-трекінг ремонту техніки', 'Online Repair Tracking')}</h2>
           <p className="text-xs text-slate-400 mt-1">
-            Введіть унікальний трек-код із квитанції для перевірки поточного стану та кошторису робіт
+            {tr(
+              'Введіть унікальний трек-код із квитанції для перевірки поточного стану та кошторису робіт',
+              'Enter your unique tracking code from the receipt to check current status and repair estimate'
+            )}
           </p>
         </div>
 
@@ -89,13 +94,16 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
             disabled={loading}
             className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-all shadow-md shrink-0 disabled:opacity-50"
           >
-            {loading ? 'Пошук...' : 'Перевірити'}
+            {loading ? tr('Пошук...', 'Searching...') : tr('Перевірити', 'Track')}
           </button>
         </form>
 
         <div className="mt-3 text-center">
           <span className="text-[11px] text-slate-500">
-            Тестові коди: <button type="button" onClick={() => setTrackCode('TRK-A8F91B')} className="text-blue-400 font-mono hover:underline">TRK-A8F91B</button>, <button type="button" onClick={() => setTrackCode('TRK-B2C44E')} className="text-blue-400 font-mono hover:underline">TRK-B2C44E</button>, <button type="button" onClick={() => setTrackCode('TRK-D4E12A')} className="text-blue-400 font-mono hover:underline">TRK-D4E12A</button>
+            {tr('Тестові коди:', 'Sample codes:')}{' '}
+            <button type="button" onClick={() => setTrackCode('TRK-A8F91B')} className="text-blue-400 font-mono hover:underline">TRK-A8F91B</button>,{' '}
+            <button type="button" onClick={() => setTrackCode('TRK-B2C44E')} className="text-blue-400 font-mono hover:underline">TRK-B2C44E</button>,{' '}
+            <button type="button" onClick={() => setTrackCode('TRK-D4E12A')} className="text-blue-400 font-mono hover:underline">TRK-D4E12A</button>
           </span>
         </div>
       </div>
@@ -103,9 +111,12 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
       {searched && !order && !loading && (
         <div className="bg-[#111827] border border-slate-800 rounded-xl p-8 text-center animate-in fade-in duration-200">
           <AlertCircle className="h-10 w-10 text-rose-400 mx-auto mb-2" />
-          <h3 className="text-sm font-semibold text-white">Замовлення не знайдено</h3>
+          <h3 className="text-sm font-semibold text-white">{tr('Замовлення не знайдено', 'Order not found')}</h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            Перевірте правильність коду або зверніться до приймальника сервісного центру.
+            {tr(
+              'Перевірте правильність коду або зверніться до приймальника сервісного центру.',
+              'Please check the tracking code or contact the service center reception.'
+            )}
           </p>
         </div>
       )}
@@ -127,14 +138,14 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
             </div>
 
             <div className="text-right">
-              <span className="text-[11px] text-slate-500 block uppercase">Загальна вартість</span>
+              <span className="text-[11px] text-slate-500 block uppercase">{tr('Загальна вартість', 'Total Cost')}</span>
               <span className="text-xl font-bold font-mono text-white">{order.totalCost} ₴</span>
             </div>
           </div>
 
           <div className="p-6 border-b border-slate-800">
             <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-6">
-              Поточний прогрес виконання робіт
+              {tr('Поточний прогрес виконання робіт', 'Current Repair Progress')}
             </h4>
 
             <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
@@ -170,16 +181,16 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
           <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
               <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                Діагностика та опис
+                {tr('Діагностика та опис', 'Diagnostics & Description')}
               </h4>
               <div className="bg-[#0B0F19] border border-slate-800 rounded-lg p-3 space-y-2">
                 <div>
-                  <span className="text-slate-500 block">Несправність:</span>
+                  <span className="text-slate-500 block">{tr('Несправність:', 'Reported Defect:')}</span>
                   <p className="text-slate-200 mt-0.5">{order.defectDescription}</p>
                 </div>
                 {order.diagnosticsNotes && (
                   <div className="pt-2 border-t border-slate-800 border-l-2 border-amber-500 pl-2">
-                    <span className="text-slate-400 block font-medium">Висновок інженера:</span>
+                    <span className="text-slate-400 block font-medium">{tr('Висновок інженера:', 'Technician Notes:')}</span>
                     <p className="text-slate-300 mt-0.5">{order.diagnosticsNotes}</p>
                   </div>
                 )}
@@ -188,7 +199,7 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
 
             <div>
               <h4 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">
-                Калькуляція робіт та деталей
+                {tr('Калькуляція робіт та деталей', 'Services & Parts Breakdown')}
               </h4>
               <div className="bg-[#0B0F19] border border-slate-800 rounded-lg p-3 space-y-1.5">
                 {order.services.map((s, i) => (
@@ -199,12 +210,12 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
                 ))}
                 {order.parts.map((p, i) => (
                   <div key={i} className="flex justify-between py-0.5 border-b border-slate-800/40">
-                    <span className="text-slate-300">{p.partName} ({p.quantity} шт.)</span>
+                    <span className="text-slate-300">{p.partName} ({p.quantity} {tr('шт.', 'pcs')})</span>
                     <span className="font-mono text-slate-200">{p.unitPrice * p.quantity} ₴</span>
                   </div>
                 ))}
                 <div className="flex justify-between font-bold pt-1.5 text-white">
-                  <span>Всього до сплати:</span>
+                  <span>{tr('Всього до сплати:', 'Total Due:')}</span>
                   <span className="font-mono text-emerald-400 text-sm">{order.totalCost} ₴</span>
                 </div>
               </div>

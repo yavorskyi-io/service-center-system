@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Key, Mail, AlertCircle, Check, Smartphone } from 'lucide-react';
 import { api } from '../services/api';
+import { useLanguage } from '../utils/i18n';
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
   onClose,
   onSwitchToLogin
 }) => {
+  const { tr } = useLanguage();
   const [email, setEmail] = useState(initialEmail);
   const [twoFactorCode, setTwoFactorCode] = useState('');
   const [highlight2FA, setHighlight2FA] = useState(false);
@@ -46,7 +48,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
       const msg = await api.forgotPassword(email.trim(), twoFactorCode.trim() || undefined);
       setSuccessMessage(msg);
     } catch (err: any) {
-      const raw = String(err.message || 'Помилка надсилання запиту');
+      const raw = String(err.message || tr('Помилка надсилання запиту', 'Error sending request'));
       if (raw.startsWith('2FA_REQUIRED:')) {
         setHighlight2FA(true);
         setErrorMessage(raw.replace('2FA_REQUIRED:', ''));
@@ -73,8 +75,8 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             <Key className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Відновлення пароля</h2>
-            <p className="text-xs text-slate-400">Генерація одноразового токена на пошту (діє 30 хв)</p>
+            <h2 className="text-xl font-bold tracking-tight text-white">{tr('Відновлення пароля', 'Password Recovery')}</h2>
+            <p className="text-xs text-slate-400">{tr('Генерація одноразового токена на пошту (діє 30 хв)', 'Generate a one-time reset token via email (valid 30 min)')}</p>
           </div>
         </div>
 
@@ -90,13 +92,13 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-start gap-3">
               <Check className="w-5 h-5 flex-shrink-0 text-emerald-400 mt-0.5" />
               <div>
-                <p className="font-semibold mb-1">Перевірте вашу пошту!</p>
+                <p className="font-semibold mb-1">{tr('Перевірте вашу пошту!', 'Check your email!')}</p>
                 <p className="text-xs text-emerald-400/90">{successMessage}</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-400 leading-relaxed">
-              Перейдіть за одноразовим посиланням у листі (термін дії — 30 хвилин), щоб встановити новий пароль та завершити попередні сеанси.
+              {tr('Перейдіть за одноразовим посиланням у листі (термін дії — 30 хвилин), щоб встановити новий пароль та завершити попередні сеанси.', 'Follow the one-time link in the email (valid for 30 minutes) to set a new password and terminate previous sessions.')}
             </p>
 
             <div className="pt-2">
@@ -105,19 +107,19 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                 onClick={onSwitchToLogin}
                 className="w-full py-2.5 px-4 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-500 transition"
               >
-                Повернутися до входу
+                {tr('Повернутися до входу', 'Back to Sign In')}
               </button>
             </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-xs text-slate-300 leading-relaxed">
-              Вкажіть електронну пошту або логін акаунта. Якщо на профілі увімкнено 2FA-автентифікатор, підтвердіть запит актуальним 6-значним кодом.
+              {tr('Вкажіть електронну пошту або логін акаунта. Якщо на профілі увімкнено 2FA-автентифікатор, підтвердіть запит актуальним 6-значним кодом.', 'Enter your account email or username. If 2FA authenticator is enabled on your profile, confirm the request with a current 6-digit code.')}
             </p>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1.5">
-                Email або логін акаунта *
+                {tr('Email або логін акаунта *', 'Account Email or Username *')}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
@@ -126,7 +128,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@gmail.com або логін"
+                  placeholder={tr('name@gmail.com або логін', 'name@gmail.com or username')}
                   className="w-full pl-9 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:border-indigo-500 transition"
                 />
               </div>
@@ -137,14 +139,14 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             }`}>
               <label className="block text-xs font-medium text-slate-200 mb-1 flex items-center gap-1.5">
                 <Smartphone className="w-3.5 h-3.5 text-amber-400" />
-                <span>Код з автентифікатора (якщо увімкнено 2FA)</span>
+                <span>{tr('Код з автентифікатора (якщо увімкнено 2FA)', 'Authenticator code (if 2FA is enabled)')}</span>
               </label>
               <input
                 type="text"
                 maxLength={6}
                 value={twoFactorCode}
                 onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="6-значний код TOTP (необов'язково без 2FA)"
+                placeholder={tr("6-значний код TOTP (необов'язково без 2FA)", '6-digit TOTP code (optional without 2FA)')}
                 className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-sm font-mono tracking-widest text-center text-white focus:outline-none focus:border-amber-500 transition"
               />
             </div>
@@ -154,7 +156,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
               disabled={!email.trim() || isSubmitting}
               className="w-full py-2.5 px-4 rounded-xl font-semibold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/25 transition duration-200 text-xs sm:text-sm"
             >
-              {isSubmitting ? 'Надсилання листа...' : 'Надіслати посилання для скидання'}
+              {isSubmitting ? tr('Надсилання листа...', 'Sending email...') : tr('Надіслати посилання для скидання', 'Send Reset Link')}
             </button>
 
             <div className="text-center pt-1">
@@ -163,7 +165,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                 onClick={onSwitchToLogin}
                 className="text-xs text-indigo-400 hover:text-indigo-300 font-medium transition"
               >
-                Повернутися до входу
+                {tr('Повернутися до входу', 'Back to Sign In')}
               </button>
             </div>
           </form>
