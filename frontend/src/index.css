@@ -287,6 +287,7 @@ html.light .bg-\[\#090D16\],
 html.light .bg-\[\#0B0F19\],
 html.light .bg-\[\#0B0F19\]\/95,
 html.light .bg-\[\#0B0F19\]\/98,
+html.light .bg-\[\#0B0F19\]\/80,
 html.light .bg-\[\#0B0F19\]\/60 {
   background-color: #F8FAFC !important;
 }
@@ -302,11 +303,13 @@ html.light .bg-\[\#080B12\] {
 
 /* Cards, modals, panels -> crisp pure white with subtle elevation */
 html.light .bg-\[\#111827\],
+html.light .bg-\[\#111827\]\/95,
 html.light .bg-\[\#111827\]\/80,
 html.light .bg-\[\#111827\]\/70,
 html.light .bg-\[\#0F172A\],
 html.light .bg-slate-900,
 html.light .bg-slate-900\/95,
+html.light .bg-slate-900\/90,
 html.light .bg-slate-900\/80,
 html.light .bg-slate-900\/70,
 html.light .bg-slate-900\/40,
@@ -314,10 +317,20 @@ html.light .bg-slate-950 {
   background-color: #FFFFFF !important;
 }
 
+/* Modal headers, footers, tab bars & recessed sub-cards -> soft clean off-white */
+html.light .bg-slate-900\/60,
+html.light .bg-slate-900\/50,
+html.light .bg-slate-950\/70,
+html.light .bg-slate-950\/60,
+html.light .bg-slate-950\/40,
+html.light .bg-slate-800\/50,
+html.light .bg-slate-800\/40,
+html.light .bg-slate-800\/30,
+html.light .bg-slate-800\/20,
 html.light .bg-\[\#0F172A\]\/25,
 html.light .bg-\[\#0F172A\]\/30,
 html.light .bg-\[\#0F172A\]\/40 {
-  background-color: #F1F5F9 !important;
+  background-color: #F8FAFC !important;
 }
 
 html.light .bg-slate-800,
@@ -326,8 +339,18 @@ html.light .bg-slate-800\/60 {
   background-color: #F1F5F9 !important;
 }
 
-/* Secondary neutral buttons hover */
+html.light .bg-slate-700,
+html.light .bg-slate-600 {
+  background-color: #E2E8F0 !important;
+  color: #0F172A !important;
+}
+
+/* Secondary neutral buttons & tabs hover */
 html.light .hover\:bg-slate-800:hover,
+html.light .hover\:bg-slate-800\/60:hover,
+html.light .hover\:bg-slate-800\/50:hover,
+html.light .hover\:bg-slate-800\/40:hover,
+html.light .hover\:bg-slate-800\/30:hover,
 html.light .hover\:bg-slate-700:hover {
   background-color: #E2E8F0 !important;
 }
@@ -355,15 +378,25 @@ html.light .bg-black\/70 {
   background-color: rgba(15, 23, 42, 0.35) !important;
 }
 
-/* Borders -> crisp slate borders visible on white & B&W print */
+/* Borders & dividers -> crisp slate borders visible on white & B&W print */
 html.light .border-slate-800,
 html.light .border-slate-800\/80,
 html.light .border-slate-800\/60,
+html.light .border-slate-800\/40,
 html.light .border-slate-700,
 html.light .border-slate-700\/80,
+html.light .border-slate-700\/70,
 html.light .border-slate-700\/60,
-html.light .border-slate-600 {
+html.light .border-slate-600,
+html.light .border-slate-500 {
   border-color: #CBD5E1 !important;
+}
+
+html.light .divide-slate-800 > :not(:first-child),
+html.light .divide-slate-800\/70 > :not(:first-child),
+html.light .divide-slate-800\/60 > :not(:first-child),
+html.light .divide-slate-800\/50 > :not(:first-child) {
+  border-color: #E2E8F0 !important;
 }
 
 /* Typography -> high-contrast dark slate on white */
