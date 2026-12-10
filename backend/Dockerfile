@@ -11,5 +11,5 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
 COPY --from=build --chown=appuser:appgroup /app/target/service-center-backend-1.0.0.jar app.jar
 EXPOSE 8080
-ENV JAVA_TOOL_OPTIONS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -Xms64m -Xmx220m -XX:MaxMetaspaceSize=128m -XX:TieredStopAtLevel=1 -Djava.security.egd=file:/dev/./urandom"
 ENTRYPOINT ["java", "-jar", "app.jar"]
