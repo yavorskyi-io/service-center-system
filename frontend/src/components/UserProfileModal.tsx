@@ -362,9 +362,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                {tr('Центр безпеки та профіль', 'Security Center & Profile')}
-                <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-normal">
+              <h2 className="text-lg font-bold text-white flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span>{tr('Центр безпеки та профіль', 'Security Center & Profile')}</span>
+                <span className="text-xs font-mono font-normal text-slate-400 select-all">
                   @{profile?.username || currentUser?.username}
                 </span>
               </h2>
@@ -463,7 +463,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/60">
                   <div className="text-[11px] text-slate-400">{tr('Електронна пошта', 'Email Address')}</div>
-                  <div className="mt-1 font-semibold text-xs text-white truncate" title={profile?.email || '—'}>
+                  <div className="mt-1 font-semibold text-[11px] leading-snug text-white break-all" title={profile?.email || '—'}>
                     {profile?.email || '—'}
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
@@ -506,7 +506,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                       <span className="text-slate-400">{tr('Не підключено', 'Not connected')}</span>
                     )}
                   </div>
-                  <div className="mt-1.5 text-[11px] text-slate-400 truncate" title={profile?.googleEmail || ''}>
+                  <div className="mt-1.5 text-[11px] leading-snug text-slate-400 break-all" title={profile?.googleEmail || ''}>
                     {profile?.googleEmail || tr('Вхід за паролем', 'Password sign-in')}
                   </div>
                 </div>

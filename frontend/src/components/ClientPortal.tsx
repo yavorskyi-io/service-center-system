@@ -174,7 +174,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-bold text-white font-mono">{order.orderNumber}</span>
-            <span className="text-[11px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono">
+            <span className="device-model-badge text-[11px] px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/40 font-semibold font-mono">
               {order.device.brand} {order.device.model}
             </span>
           </div>
@@ -233,8 +233,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="font-semibold text-slate-300 mb-1">{tr('Заявлена несправність:', 'Reported Issue:')}</div>
           <p className="text-slate-400 leading-relaxed">{order.defectDescription}</p>
           {order.diagnosticsNotes && (
-            <div className="mt-2 pt-2 border-t border-slate-800 text-amber-300/90 text-xs">
-              <b>{tr('Висновок майстра:', 'Technician Notes:')}</b> {order.diagnosticsNotes}
+            <div className="tech-notes-callout mt-3 rounded-lg bg-amber-500/10 border border-amber-500/30 border-l-4 border-l-amber-500 px-3 py-2.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-amber-300 mb-1">
+                <Wrench className="h-3.5 w-3.5 shrink-0" />
+                <span>{tr('Висновок майстра', 'Technician Notes')}</span>
+              </div>
+              <p className="text-xs text-slate-200 leading-relaxed">{order.diagnosticsNotes}</p>
             </div>
           )}
         </div>

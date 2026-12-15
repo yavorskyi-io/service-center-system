@@ -125,14 +125,14 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
         <div className="bg-[#111827] border border-slate-800 rounded-2xl overflow-hidden shadow-2xl animate-in fade-in duration-200">
           <div className="bg-slate-900/90 border-b border-slate-800 p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-bold text-white font-mono">{order.orderNumber}</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-mono">
+                <span className="device-model-badge text-xs px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-200 border border-blue-400/40 font-semibold font-mono">
                   {order.trackingCode}
                 </span>
               </div>
-              <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
-                <Laptop className="h-3.5 w-3.5 text-slate-500" />
+              <div className="flex items-center gap-2 mt-1.5 text-xs text-slate-300 font-medium">
+                <Laptop className="h-3.5 w-3.5 text-blue-400 shrink-0" />
                 <span>{order.device.brand} {order.device.model} ({order.device.deviceType})</span>
               </div>
             </div>
@@ -189,9 +189,11 @@ export const PublicTrackingView: React.FC<PublicTrackingViewProps> = ({ onSearch
                   <p className="text-slate-200 mt-0.5">{order.defectDescription}</p>
                 </div>
                 {order.diagnosticsNotes && (
-                  <div className="pt-2 border-t border-slate-800 border-l-2 border-amber-500 pl-2">
-                    <span className="text-slate-400 block font-medium">{tr('Висновок інженера:', 'Technician Notes:')}</span>
-                    <p className="text-slate-300 mt-0.5">{order.diagnosticsNotes}</p>
+                  <div className="tech-notes-callout mt-2 rounded-lg bg-amber-500/10 border border-amber-500/30 border-l-4 border-l-amber-500 px-3 py-2.5">
+                    <span className="text-[11px] uppercase tracking-wide text-amber-300 block font-bold mb-1">
+                      {tr('Висновок інженера', 'Technician Notes')}
+                    </span>
+                    <p className="text-xs text-slate-200 leading-relaxed">{order.diagnosticsNotes}</p>
                   </div>
                 )}
               </div>
