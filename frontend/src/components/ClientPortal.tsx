@@ -34,7 +34,7 @@ import type { Order, OrderStatus, AuthUser } from '../types';
 import type { ThemeMode } from '../utils/theme';
 import { api } from '../services/api';
 import { translations, type Language } from '../utils/translations';
-import { useLanguage } from '../utils/i18n';
+import { useLanguage, getRoleLabel } from '../utils/i18n';
 import { Logo } from './Logo';
 
 interface ClientPortalProps {
@@ -478,38 +478,57 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
               {/* User / Login controls */}
               {currentUser ? (
-                <div className="flex items-center gap-1 pl-0.5 sm:pl-1">
+                <div className="flex items-center bg-slate-800/80 border border-slate-700/80 rounded-full p-0.5 pl-1 shadow-sm">
                   <button
+                    type="button"
                     onClick={onOpenProfile}
-                    className="p-2 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 transition"
-                    title={`${t.btnProfile}: ${currentUser.fullName}`}
+                    className="flex items-center gap-2 pr-2.5 py-0.5 rounded-full text-left hover:bg-slate-700/60 transition cursor-pointer"
+                    title={`${t.btnProfile}: ${currentUser.fullName} (${getRoleLabel(currentUser.role, lang)})`}
+                    aria-label={`${t.btnProfile}: ${currentUser.fullName}`}
                   >
-                    <User className="h-4 w-4" />
+                    <span className="w-7 h-7 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center shrink-0">
+                      <User className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="hidden sm:flex flex-col min-w-0 leading-tight">
+                      <span className="text-xs font-semibold text-white truncate max-w-[100px]">
+                        {(currentUser.fullName || currentUser.username).split(' ')[0]}
+                      </span>
+                      <span className="text-[10px] text-slate-400 truncate max-w-[100px]">
+                        {getRoleLabel(currentUser.role, lang)}
+                      </span>
+                    </span>
                   </button>
+                  <span className="hidden sm:block h-4 w-px bg-slate-700/80 mx-0.5" aria-hidden="true" />
                   <button
+                    type="button"
                     onClick={onLogout}
                     title={t.btnLogout}
-                    className="hidden sm:inline-flex p-2 rounded-full text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+                    aria-label={t.btnLogout}
+                    className="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-full text-slate-400 hover:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   {onOpenRegister && (
                     <button
+                      type="button"
                       onClick={onOpenRegister}
-                      className="hidden sm:inline-block px-2.5 py-1 text-xs text-slate-400 hover:text-white transition"
+                      className="hidden sm:inline-block px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition cursor-pointer"
                     >
                       {t.btnRegister}
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={onOpenLogin}
-                    className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium text-slate-200 bg-slate-800/80 border border-slate-700/80 hover:border-slate-500 hover:text-white transition cursor-pointer"
                     title={t.btnLogin}
+                    aria-label={t.btnLogin}
                   >
-                    <Lock className="h-4 w-4" />
+                    <Lock className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{t.btnLogin}</span>
                   </button>
                 </div>
               )}
@@ -777,16 +796,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             {t.heroSubtitle}
           </p>
 
-          <div id="tracking" className="mt-6 sm:mt-8 max-w-2xl mx-auto bg-[#111827] p-2.5 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl shadow-cyan-950/25 focus-within:border-cyan-500/60 focus-within:shadow-cyan-500/20 transition-all duration-300">
+          <div id="tracking" className="mt-6 sm:mt-8 max-w-[700px] mx-auto bg-[#111827] p-2.5 sm:p-3 rounded-2xl border border-slate-800 shadow-2xl shadow-cyan-950/25 focus-within:border-cyan-500/60 focus-within:shadow-cyan-500/20 transition-all duration-300">
             <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#090D16] border border-slate-800 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 transition-colors font-mono"
+                  className="w-full pl-10 pr-3 py-2.5 bg-[#090D16] border border-slate-800 rounded-xl text-xs sm:text-[13px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 transition-colors font-mono"
                 />
               </div>
               <button

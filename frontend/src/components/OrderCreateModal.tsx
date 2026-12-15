@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import type { CreateOrderPayload, AuthUser } from '../types';
 import { useLanguage } from '../utils/i18n';
+import {
+  formatUaPhoneDisplay,
+  isCompleteUaPhone,
+  normalizeUaPhoneForApi,
+} from '../utils/phoneMask';
 import { X, Check, AlertCircle } from 'lucide-react';
 
 interface OrderCreateModalProps {
@@ -11,17 +16,82 @@ interface OrderCreateModalProps {
   currentUser?: AuthUser | null;
 }
 
-export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({ 
-  isOpen, 
-  onClose, 
+interface DevicePlaceholderSet {
+  brand: [string, string];
+  model: [string, string];
+  defect: [string, string];
+}
+
+const DEVICE_PLACEHOLDERS: Record<string, DevicePlaceholderSet> = {
+  'Ноутбук': {
+    brand: ['Бренд (Apple, Lenovo, ASUS...) *', 'Brand (Apple, Lenovo, ASUS...) *'],
+    model: ['Модель (напр. MacBook Air M2 / ThinkPad X1) *', 'Model (e.g. MacBook Air M2 / ThinkPad X1) *'],
+    defect: [
+      'Опишіть несправність (шумить кулер, перегрівається, не заряджається, залита клавіатура)... *',
+      "Describe the issue (noisy fan, overheating, won't charge, liquid spill on keyboard)... *",
+    ],
+  },
+  'Смартфон': {
+    brand: ['Бренд (Apple, Samsung, Xiaomi...) *', 'Brand (Apple, Samsung, Xiaomi...) *'],
+    model: ['Модель (напр. iPhone 15 Pro / Galaxy S24) *', 'Model (e.g. iPhone 15 Pro / Galaxy S24) *'],
+    defect: [
+      "Опишіть несправність (розбитий екран, швидко сідає батарея, потрапила вода, роз'єм зарядки)... *",
+      'Describe the issue (cracked screen, fast battery drain, water damage, broken charging port)... *',
+    ],
+  },
+  'Планшет': {
+    brand: ['Бренд (Apple, Samsung, Lenovo...) *', 'Brand (Apple, Samsung, Lenovo...) *'],
+    model: ['Модель (напр. iPad Air M2 / Galaxy Tab S9) *', 'Model (e.g. iPad Air M2 / Galaxy Tab S9) *'],
+    defect: [
+      'Опишіть несправність (тріщина на склі, не реагує сенсор, не заряджається)... *',
+      "Describe the issue (cracked glass, unresponsive touchscreen, won't charge)... *",
+    ],
+  },
+  'ПК': {
+    brand: ['Бренд / Збірка (Custom, HP, Dell...) *', 'Brand / Build (Custom, HP, Dell...) *'],
+    model: ['Модель (напр. Gaming PC / OptiPlex 7010) *', 'Model (e.g. Gaming PC / OptiPlex 7010) *'],
+    defect: [
+      'Опишіть несправність (немає зображення, синій екран, перезавантажується під навантаженням)... *',
+      'Describe the issue (no display output, BSOD, random restarts under load)... *',
+    ],
+  },
+  'Монітор': {
+    brand: ['Бренд (LG, Dell, Samsung...) *', 'Brand (LG, Dell, Samsung...) *'],
+    model: ['Модель (напр. UltraGear 27" / UltraSharp U2723) *', 'Model (e.g. UltraGear 27" / UltraSharp U2723) *'],
+    defect: [
+      'Опишіть несправність (смуги на матриці, блимає підсвітка, не вмикається)... *',
+      "Describe the issue (lines on panel, flickering backlight, won't power on)... *",
+    ],
+  },
+  'Навушники': {
+    brand: ['Бренд (Apple, Sony, Marshall...) *', 'Brand (Apple, Sony, Marshall...) *'],
+    model: ['Модель (напр. AirPods Pro 2 / WH-1000XM5) *', 'Model (e.g. AirPods Pro 2 / WH-1000XM5) *'],
+    defect: [
+      'Опишіть несправність (хрипить динамік, не заряджається кейс, не підключається Bluetooth)... *',
+      'Describe the issue (crackling speaker, charging case not working, Bluetooth pairing issue)... *',
+    ],
+  },
+  'Інше': {
+    brand: ['Бренд (Sony, Nintendo, Dyson...) *', 'Brand (Sony, Nintendo, Dyson...) *'],
+    model: ['Модель (напр. PlayStation 5 / Switch OLED) *', 'Model (e.g. PlayStation 5 / Switch OLED) *'],
+    defect: [
+      'Детально опишіть ознаки несправності пристрою... *',
+      'Describe the symptoms of the issue in detail... *',
+    ],
+  },
+};
+
+export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
+  isOpen,
+  onClose,
   onSubmit,
   isStaff = false,
-  currentUser = null
+  currentUser = null,
 }) => {
   const { tr } = useLanguage();
   const [formData, setFormData] = useState<CreateOrderPayload>({
     clientName: '',
-    clientPhone: '+380',
+    clientPhone: '',
     clientEmail: '',
     deviceType: 'Ноутбук',
     brand: '',
@@ -35,10 +105,10 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
 
   useEffect(() => {
     if (isOpen && currentUser && (currentUser.role === 'ROLE_USER' || currentUser.role === 'ROLE_CLIENT')) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         clientName: prev.clientName || currentUser.fullName || '',
-        clientEmail: prev.clientEmail || currentUser.email || ''
+        clientEmail: prev.clientEmail || currentUser.email || '',
       }));
     }
   }, [isOpen, currentUser]);
@@ -48,14 +118,48 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
 
   if (!isOpen) return null;
 
+  const deviceHints = DEVICE_PLACEHOLDERS[formData.deviceType] || DEVICE_PLACEHOLDERS['Інше'];
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    // Allow smooth deletion of trailing punctuation like ") " or "-" when hitting Backspace
+    if (raw.length < formData.clientPhone.length) {
+      const prevDigits = formData.clientPhone.replace(/\D/g, '');
+      const nextDigits = raw.replace(/\D/g, '');
+      if (prevDigits === nextDigits && prevDigits.length > 3) {
+        const trimmedDigits = prevDigits.slice(0, -1);
+        setFormData({ ...formData, clientPhone: formatUaPhoneDisplay(trimmedDigits) });
+        return;
+      }
+    }
+    setFormData({ ...formData, clientPhone: formatUaPhoneDisplay(raw) });
+  };
+
+  const handlePhoneFocus = () => {
+    if (!formData.clientPhone) {
+      setFormData((prev) => ({ ...prev, clientPhone: '+380 (' }));
+    }
+  };
+
+  const handlePhoneBlur = () => {
+    if (formData.clientPhone === '+380 (' || formData.clientPhone === '+380') {
+      setFormData((prev) => ({ ...prev, clientPhone: '' }));
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.clientName.trim()) {
       setError(tr('Вкажіть ПІБ клієнта', 'Please enter client full name'));
       return;
     }
-    if (formData.clientPhone.trim().length < 10) {
-      setError(tr('Вкажіть коректний номер телефону (+380...)', 'Please enter a valid phone number (+380...)'));
+    if (!isCompleteUaPhone(formData.clientPhone)) {
+      setError(
+        tr(
+          'Вкажіть коректний номер телефону у форматі +380 (XX) XXX-XX-XX',
+          'Please enter a valid phone number in +380 (XX) XXX-XX-XX format'
+        )
+      );
       return;
     }
     if (!formData.brand.trim() || !formData.model.trim()) {
@@ -70,7 +174,10 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
     try {
       setLoading(true);
       setError(null);
-      await onSubmit(formData);
+      await onSubmit({
+        ...formData,
+        clientPhone: normalizeUaPhoneForApi(formData.clientPhone),
+      });
       onClose();
     } catch (err: any) {
       setError(err.message || tr('Помилка при створенні замовлення', 'Failed to create order'));
@@ -90,13 +197,22 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
                 : tr('Запис на ремонт техніки', 'Book a Device Repair')}
             </h3>
             <p className="text-xs text-slate-400">
-              {isStaff 
-                ? tr('Реєстрація клієнта та обладнання в базі сервісного центру', 'Register client and equipment in the service center database') 
-                : tr("Заповніть форму, і наш менеджер зв'яжеться з вами протягом 15 хвилин", 'Fill out the form and our manager will contact you within 15 minutes')}
+              {isStaff
+                ? tr(
+                    'Реєстрація клієнта та обладнання в базі сервісного центру',
+                    'Register client and equipment in the service center database'
+                  )
+                : tr(
+                    "Заповніть форму, і наш менеджер зв'яжеться з вами протягом 15 хвилин",
+                    'Fill out the form and our manager will contact you within 15 minutes'
+                  )}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={tr('Закрити', 'Close')}
+            title={tr('Закрити', 'Close')}
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
           >
             <X className="h-4 w-4" />
@@ -128,9 +244,14 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               <div>
                 <input
                   type="tel"
-                  placeholder={tr('Номер телефону (+380...) *', 'Phone number (+380...) *')}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={19}
+                  placeholder="+380 (67) 123-45-67 *"
                   value={formData.clientPhone}
-                  onChange={(e) => setFormData({ ...formData, clientPhone: e.target.value })}
+                  onChange={handlePhoneChange}
+                  onFocus={handlePhoneFocus}
+                  onBlur={handlePhoneBlur}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500 font-mono"
                 />
               </div>
@@ -169,7 +290,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               <div>
                 <input
                   type="text"
-                  placeholder={tr('Бренд (Apple, Asus, Lenovo...) *', 'Brand (Apple, Asus, Lenovo...) *')}
+                  placeholder={tr(deviceHints.brand[0], deviceHints.brand[1])}
                   value={formData.brand}
                   onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -178,7 +299,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               <div>
                 <input
                   type="text"
-                  placeholder={tr('Модель (напр. iPhone 13 Pro) *', 'Model (e.g. iPhone 13 Pro) *')}
+                  placeholder={tr(deviceHints.model[0], deviceHints.model[1])}
                   value={formData.model}
                   onChange={(e) => setFormData({ ...formData, model: e.target.value })}
                   className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500"
@@ -210,10 +331,7 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
             </label>
             <textarea
               rows={3}
-              placeholder={tr(
-                'Детально опишіть ознаки несправності (не вмикається, розбитий екран, шумить кулер, потрапила вода)... *',
-                "Describe the issue in detail (won't turn on, cracked screen, noisy fan, liquid damage)... *"
-              )}
+              placeholder={tr(deviceHints.defect[0], deviceHints.defect[1])}
               value={formData.defectDescription}
               onChange={(e) => setFormData({ ...formData, defectDescription: e.target.value })}
               className="w-full px-3 py-2 bg-[#0B0F19] border border-slate-800 rounded-lg text-xs text-white focus:outline-none focus:border-blue-500 placeholder:text-slate-500 leading-relaxed"
@@ -270,7 +388,11 @@ export const OrderCreateModal: React.FC<OrderCreateModalProps> = ({
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  <span>{isStaff ? tr('Оформити квитанцію', 'Create Receipt') : tr('Надіслати заявку на ремонт', 'Submit Repair Request')}</span>
+                  <span>
+                    {isStaff
+                      ? tr('Оформити квитанцію', 'Create Receipt')
+                      : tr('Надіслати заявку на ремонт', 'Submit Repair Request')}
+                  </span>
                 </>
               )}
             </button>
